@@ -45,4 +45,13 @@ Locally the frontend calls `http://localhost:8000/api` (`.env.development`).
 | 3. Clinic staff views (appointments, patients, schedule, profile) | Connected to MongoDB |
 | 4. Shop, cart, orders (test payment), community posts/comments/likes | Connected to MongoDB |
 | 5. Admin dashboard, orders, reports, activity log, notifications | Connected to MongoDB |
-| AI assistant | Planned (later) |
+| SOS settings, first-aid guides, feeding schedule | Connected to MongoDB |
+| Product reviews, featured products, saved addresses | Connected to MongoDB |
+| Profile photo / bio / preferences, change password, admin password reset | Connected to MongoDB |
+| Dashboard care score and activity, habits | Connected to MongoDB |
+| Community stories, groups, following | Connected to MongoDB |
+| Phone layout (checked at 375 px and 764 px) | Done |
+| AI assistant, Docker | Planned (after the professor's approval) |
+
+Backend: 88 automated tests (`cd backend; .venv\Scripts\python -m pytest -q`).
+Documents for the professor are in [docs/](docs/).

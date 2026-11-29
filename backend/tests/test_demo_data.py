@@ -31,7 +31,7 @@ def test_demo_data_create_and_reset(client, db, monkeypatch):
     reset_demo(api, db)
     assert db.users.count_documents({"email": {"$regex": "petwise-demo[.]com$"}}) == 0
     for collection in ("pets", "appointments", "orders", "posts", "comments", "post_reports", "vaccinations",
-                       "feeding_schedules", "feeding_logs", "reminders", "carts"):
+                       "feeding_schedules", "feeding_logs", "reminders", "carts", "stories", "follows"):
         assert db[collection].count_documents({}) == 0, collection
     assert db.users.find_one({"email": "real.user@gmail.com"}) is not None
     assert {p["_id"]: p["stock_quantity"] for p in db.products.find()} == stock_before  # stock given back

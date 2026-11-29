@@ -16,7 +16,7 @@ export default function PostCard({ post, currentUser, onPostDeleted, onPostHidde
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(post.content);
 
-  const author = { fullName: post.authorName };
+  const author = { fullName: post.authorName, avatar: post.authorAvatar };
   const isOwner = currentUser.id === post.authorId;
   const isAdmin = currentUser.role === 'ADMIN';
 

@@ -33,7 +33,7 @@ function Homepage() {
               <span>Meet Your New Pet Care Assistant</span>
             </div>
 
-            <h1 style={{ fontSize: '4.5rem', fontWeight: '900', marginBottom: '24px', color: '#0d1b2a', lineHeight: '1.1', textShadow: '0 4px 20px rgba(255,255,255,0.9)' }}>
+            <h1 style={{ fontSize: 'clamp(2.2rem, 9vw, 4.5rem)', fontWeight: '900', marginBottom: '24px', color: '#0d1b2a', lineHeight: '1.1', textShadow: '0 4px 20px rgba(255,255,255,0.9)' }}>
               Everything Your Pet Needs, <br/>All In One Place.
             </h1>
             <p style={{ fontSize: '1.25rem', maxWidth: '650px', margin: '0 auto', marginBottom: '40px', color: '#1a2b3c', fontWeight: '600', textShadow: '0 2px 15px rgba(255,255,255,0.9)' }}>

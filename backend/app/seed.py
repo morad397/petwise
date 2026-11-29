@@ -5,6 +5,7 @@ This runs automatically every time the server starts (and is safe to repeat):
 - adds the 3 demo clinics if there are no clinics yet
 - adds the 8 demo shop products if there are no products yet
 - adds 4 starter first-aid guides for the SOS page if there are none
+- adds 4 community groups if there are none
 - creates the admin account from ADMIN_EMAIL / ADMIN_PASSWORD if it does not exist
 
 You can also run it by hand from the backend folder:  python -m app.seed
@@ -138,8 +139,25 @@ DEMO_GUIDES = [
 ]
 
 
+DEMO_GROUPS = [
+    ("Dog Owners", "Tips, training and everyday life with dogs.",
+     "https://images.unsplash.com/photo-1543466835-00a735c71810?auto=format&fit=crop&w=200&q=80"),
+    ("Cat Lovers", "Everything about our cats: food, play and health.",
+     "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=200&q=80"),
+    ("Kinneret Walks", "Meet other owners for walks around the Kinneret.",
+     "https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=200&q=80"),
+    ("New Pet Parents", "Questions and support for first-time pet owners.", None),
+]
+
+
 def seed(db: Database) -> None:
     create_indexes(db)
+
+    if db.groups.count_documents({}) == 0:
+        db.groups.insert_many(
+            [new_document(db, "groups", name=n, description=d, image_url=i, member_ids=[]) for n, d, i in DEMO_GROUPS]
+        )
+        print(f"Added {len(DEMO_GROUPS)} community groups.")
 
     if db.emergency_guides.count_documents({}) == 0:
         db.emergency_guides.insert_many(

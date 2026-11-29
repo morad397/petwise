@@ -42,3 +42,30 @@ export const placeOrder = (shippingAddress, paymentMethod) =>
 export const getOrders = () => apiRequest('/orders');
 export const cancelOrder = (id) => apiRequest(`/orders/${id}/cancel`, { method: 'POST' });
 export const setOrderStatus = (id, status) => apiRequest(`/orders/${id}/status`, { method: 'POST', body: { status } });
+
+// --- featured products & reviews ---
+export const getFeaturedProducts = () => apiRequest('/products?featured=true', { auth: false });
+export const getReviews = (productId) => apiRequest(`/products/${productId}/reviews`, { auth: false });
+// one review per user and product: writing again updates it
+export const writeReview = (productId, rating, comment) =>
+  apiRequest(`/products/${productId}/reviews`, { method: 'POST', body: { rating, comment: comment || null } });
+export const deleteReview = (reviewId) => apiRequest(`/reviews/${reviewId}`, { method: 'DELETE' });
+
+// --- saved addresses ---
+export const getAddresses = () => apiRequest('/addresses');
+export const saveAddress = (address) => {
+  const body = {
+    label: address.label || null,
+    fullName: address.fullName,
+    street: address.street,
+    city: address.city,
+    postalCode: address.postalCode || null,
+    country: address.country || 'Israel',
+    phone: address.phone || null,
+    isDefault: !!address.isDefault,
+  };
+  return address.id
+    ? apiRequest(`/addresses/${address.id}`, { method: 'PUT', body })
+    : apiRequest('/addresses', { method: 'POST', body });
+};
+export const deleteAddress = (id) => apiRequest(`/addresses/${id}`, { method: 'DELETE' });

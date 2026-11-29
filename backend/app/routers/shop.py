@@ -7,6 +7,7 @@
 """
 
 import uuid
+from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -16,6 +17,7 @@ from pymongo.database import Database
 from app.core.deps import get_current_user, require_roles
 from app.database import get_db, new_document, now, to_out
 from app.roles import Role
+from app.routers.reviews_addresses import rating_summary
 from app.services.notify import log_activity, notify
 from app.schemas.shop import (
     CartOut,
@@ -34,12 +36,34 @@ admin_only = require_roles(Role.ADMIN)
 
 # ---------------- products ----------------
 
+def _with_extras(db: Database, products: list) -> list:
+    """Adds whether each product is featured today and its review rating."""
+    ratings = rating_summary(db, [p["_id"] for p in products])
+    today = date.today().isoformat()
+    result = []
+    for product in products:
+        out = to_out(product)
+        until = product.get("featured_until")
+        out["is_featured_now"] = bool(product.get("featured")) and (not until or str(until) >= today)
+        out["rating_average"], out["rating_count"] = ratings.get(product["_id"], (None, 0))
+        result.append(out)
+    return result
+
+
 @router.get("/products", response_model=List[ProductOut])
-def list_products(category: Optional[str] = None, include_hidden: bool = False, db: Database = Depends(get_db)):
+def list_products(
+    category: Optional[str] = None,
+    include_hidden: bool = False,
+    featured: bool = False,
+    db: Database = Depends(get_db),
+):
     query = {} if include_hidden else {"status": "ACTIVE"}
     if category:
         query["category"] = category
-    return [to_out(p) for p in db.products.find(query).sort("_id", 1)]
+    products = _with_extras(db, list(db.products.find(query).sort("_id", 1)))
+    if featured:
+        products = [p for p in products if p["is_featured_now"]]
+    return products
 
 
 @router.get("/products/{product_id}", response_model=ProductOut)
@@ -47,15 +71,15 @@ def get_product(product_id: int, db: Database = Depends(get_db)):
     product = db.products.find_one({"_id": product_id})
     if product is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
-    return to_out(product)
+    return _with_extras(db, [product])[0]
 
 
 @router.post("/products", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
 def create_product(data: ProductIn, db: Database = Depends(get_db), admin: dict = Depends(admin_only)):
-    product = new_document(db, "products", **data.model_dump())
+    product = new_document(db, "products", **data.model_dump(mode="json"))
     db.products.insert_one(product)
     log_activity(db, admin, "Product Created", f"{product['name']} (stock {product['stock_quantity']})")
-    return to_out(product)
+    return _with_extras(db, [product])[0]
 
 
 @router.put("/products/{product_id}", response_model=ProductOut)
@@ -63,14 +87,14 @@ def update_product(product_id: int, data: ProductUpdate, db: Database = Depends(
     before = db.products.find_one({"_id": product_id})
     if before is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
-    changes = data.model_dump(exclude_unset=True)
+    changes = data.model_dump(mode="json", exclude_unset=True)
     changes["updated_at"] = now()
     db.products.update_one({"_id": product_id}, {"$set": changes})
     detail = before["name"]
     if "stock_quantity" in changes and changes["stock_quantity"] != before["stock_quantity"]:
         detail += f" (stock {before['stock_quantity']} -> {changes['stock_quantity']})"
     log_activity(db, admin, "Product Updated", detail)
-    return to_out(db.products.find_one({"_id": product_id}))
+    return _with_extras(db, [db.products.find_one({"_id": product_id})])[0]
 
 
 @router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -82,6 +106,7 @@ def delete_product(product_id: int, db: Database = Depends(get_db), admin: dict 
     log_activity(db, admin, "Product Deleted", product["name"])
     # remove it from everyone's cart (past orders keep their own copy of the item)
     db.carts.update_many({}, {"$pull": {"items": {"product_id": product_id}}})
+    db.reviews.delete_many({"product_id": product_id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

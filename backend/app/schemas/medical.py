@@ -83,6 +83,31 @@ class TreatmentOut(RecordOutBase):
     appointment_id: Optional[int] = None
 
 
+# --- Habits / activity (walks, play, training...) ---
+HabitActivity = Literal["WALK", "PLAY", "TRAINING", "GROOMING", "OTHER"]
+
+
+class HabitIn(CamelModel):
+    activity: HabitActivity
+    duration_minutes: int = Field(ge=1, le=600)
+    activity_date: date
+    notes: ShortText = Field(default=None, max_length=300)
+
+
+class HabitUpdate(CamelModel):
+    activity: Optional[HabitActivity] = None
+    duration_minutes: Optional[int] = Field(default=None, ge=1, le=600)
+    activity_date: Optional[date] = None
+    notes: ShortText = Field(default=None, max_length=300)
+
+
+class HabitOut(RecordOutBase):
+    activity: HabitActivity
+    duration_minutes: int
+    activity_date: date
+    notes: Optional[str] = None
+
+
 # --- Weight ---
 class WeightIn(CamelModel):
     weight_kg: float = Field(gt=0, le=200)

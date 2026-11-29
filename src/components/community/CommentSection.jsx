@@ -63,7 +63,7 @@ export default function CommentSection({ postId, currentUser, onCommentCountChan
         const canDelete = currentUser.id === comment.authorId || currentUser.role === 'ADMIN';
         return (
           <div key={comment.id} className="comment-item">
-            <UserAvatar user={{ fullName: comment.authorName }} size={32} />
+            <UserAvatar user={{ fullName: comment.authorName, avatar: comment.authorAvatar }} size={32} />
             <div className="comment-content">
               <div className="comment-header">
                 <strong>{comment.authorName}</strong>

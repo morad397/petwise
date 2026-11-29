@@ -31,7 +31,7 @@ export default function Sos() {
           
           <SosHero settings={settings} />
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginTop: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '24px', marginTop: '24px' }}>
             
             {/* LEFT COLUMN: Triage & First Aid */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

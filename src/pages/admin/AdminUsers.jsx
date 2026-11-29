@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, MoreVertical, Edit2, Trash2, Ban, CheckCircle, Plus } from 'lucide-react';
+import { Search, Filter, Edit2, Trash2, Ban, CheckCircle, Plus, KeyRound } from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
 import ConfirmationModal from '../../components/admin/ConfirmationModal';
 import { getClinics } from '../../services/dataService';
-import { getAllUsers, adminCreateUser, adminUpdateUser, adminDeleteUser, getCurrentUser } from '../../services/authService';
+import { getAllUsers, adminCreateUser, adminUpdateUser, adminDeleteUser, adminSetPassword, getCurrentUser } from '../../services/authService';
 
 const ROLE_LABELS = { PET_OWNER: 'Pet Owner', CLINIC_STAFF: 'Staff', ADMIN: 'Admin' };
 const labelToRole = (label) => (label === 'Staff' ? 'CLINIC_STAFF' : label === 'Admin' ? 'ADMIN' : 'PET_OWNER');
@@ -123,6 +123,22 @@ export default function AdminUsers() {
     try {
       await adminUpdateUser(user.id, { status: user.status === 'Active' ? 'SUSPENDED' : 'ACTIVE' });
       await loadUsers();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // For a user who forgot their password: set a temporary one and tell them in person
+  const handleResetPassword = async (user) => {
+    const temp = prompt(`New temporary password for ${user.name} (at least 6 characters):`);
+    if (temp === null) return;
+    if (temp.length < 6) {
+      alert('The password must be at least 6 characters.');
+      return;
+    }
+    try {
+      await adminSetPassword(user.id, temp);
+      alert(`Password reset. Give ${user.name} the temporary password; they can change it in Settings.`);
     } catch (error) {
       alert(error.message);
     }
@@ -276,6 +292,13 @@ export default function AdminUsers() {
                           style={{ opacity: isSelf ? 0.5 : 1, cursor: isSelf ? 'not-allowed' : 'pointer' }}
                         >
                           {user.status === 'Active' ? <Ban size={16} /> : <CheckCircle size={16} />}
+                        </button>
+                        <button
+                          className="icon-btn"
+                          title="Reset Password"
+                          onClick={() => handleResetPassword(user)}
+                        >
+                          <KeyRound size={16} />
                         </button>
                         <button 
                           className="icon-btn" 

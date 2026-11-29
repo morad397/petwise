@@ -16,6 +16,9 @@ class UserOut(CamelModel):
     role: RoleName
     clinic_id: Optional[int] = None
     department: Optional[str] = None
+    avatar_url: Optional[str] = None  # Profile.avatarUrl
+    bio: Optional[str] = None  # Profile.bio
+    preferences: dict = {}  # Profile.preferences
     status: str
     created_at: datetime
 
@@ -60,6 +63,20 @@ class UpdateMeIn(CamelModel):
     phone: Optional[str] = Field(default=None, max_length=30)
     department: Optional[str] = Field(default=None, max_length=100)
     clinic_id: Optional[int] = None
+    avatar_url: Optional[str] = Field(default=None, max_length=3 * 1024 * 1024)
+    bio: Optional[str] = Field(default=None, max_length=500)
+    preferences: Optional[dict] = None
+
+
+class ChangePasswordIn(CamelModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class SetPasswordIn(CamelModel):
+    """Admin sets a temporary password for a user who forgot theirs."""
+
+    new_password: str = Field(min_length=6, max_length=128)
 
 
 class AdminUserCreateIn(CamelModel):

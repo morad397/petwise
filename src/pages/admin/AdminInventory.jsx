@@ -15,6 +15,9 @@ const fromApi = (p) => ({
   detail: p.description || '',
   image: p.imageUrl || '',
   status: p.status,
+  featured: !!p.featured,
+  featuredUntil: p.featuredUntil || '',
+  isFeaturedNow: !!p.isFeaturedNow,
 });
 const toApi = (f) => ({
   name: f.name.trim(),
@@ -23,6 +26,8 @@ const toApi = (f) => ({
   stockQuantity: Number(f.stock),
   description: f.detail?.trim() || null,
   imageUrl: f.image?.trim() || null,
+  featured: !!f.featured,
+  featuredUntil: f.featured && f.featuredUntil ? f.featuredUntil : null,
 });
 
 export default function AdminInventory() {
@@ -184,6 +189,7 @@ export default function AdminInventory() {
                     <div className="table-user">
                       <img src={productImage(prod.image)} alt={prod.name} style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover' }} />
                       <strong>{prod.name}</strong>
+                      {prod.isFeaturedNow && <span title="Featured" style={{ color: '#f59e0b' }}>★</span>}
                     </div>
                   </td>
                   <td><span className="role-badge">{prod.category}</span></td>
@@ -255,6 +261,18 @@ export default function AdminInventory() {
               <div className="input-group">
                 <label>Image URL (Optional)</label>
                 <input type="text" className="input-field" value={editProductData.image} onChange={e => setEditProductData({...editProductData, image: e.target.value})} placeholder="https://..." />
+              </div>
+              <div className="input-group">
+                <label className="checkbox-row">
+                  <input type="checkbox" checked={!!editProductData.featured} onChange={e => setEditProductData({...editProductData, featured: e.target.checked})} />
+                  Featured in the shop (shown at the top)
+                </label>
+                {editProductData.featured && (
+                  <>
+                    <label>Featured until (optional)</label>
+                    <input type="date" className="input-field" value={editProductData.featuredUntil || ''} onChange={e => setEditProductData({...editProductData, featuredUntil: e.target.value})} />
+                  </>
+                )}
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setIsEditModalOpen(false)}>Cancel</button>

@@ -1,22 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Users, Plus, Check } from 'lucide-react';
 import { getGroups, joinGroup, leaveGroup } from '../../services/communityService';
 
-export default function SuggestedGroups({ currentUser }) {
+export default function SuggestedGroups() {
   const [groups, setGroups] = useState([]);
 
   useEffect(() => {
-    setGroups(getGroups());
+    getGroups().then(setGroups).catch(() => setGroups([]));
   }, []);
 
-  const handleToggleJoin = (groupId, isMember) => {
-    if (isMember) {
-      leaveGroup(groupId, currentUser.id);
-    } else {
-      joinGroup(groupId, currentUser.id);
+  const handleToggleJoin = async (groupId, isMember) => {
+    try {
+      const updated = isMember ? await leaveGroup(groupId) : await joinGroup(groupId);
+      setGroups((list) => list.map((g) => (g.id === updated.id ? updated : g)));
+    } catch (err) {
+      alert(err.message);
     }
-    // Refresh
-    setGroups(getGroups());
   };
 
   return (
@@ -30,7 +29,7 @@ export default function SuggestedGroups({ currentUser }) {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {groups.map(group => {
-            const isMember = group.memberIds?.includes(currentUser.id);
+            const isMember = group.isMember;
             return (
               <div key={group.id} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' }}>
@@ -42,7 +41,7 @@ export default function SuggestedGroups({ currentUser }) {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ display: 'block', fontSize: '0.95rem', color: '#0f2138', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{group.name}</strong>
-                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{group.memberIds?.length || 0} members</span>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }} title={group.description || ''}>{group.memberCount} member{group.memberCount === 1 ? '' : 's'}</span>
                 </div>
                 <button 
                   onClick={() => handleToggleJoin(group.id, isMember)}

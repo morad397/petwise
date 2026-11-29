@@ -17,6 +17,10 @@ function recordApi(kind) {
 export const vaccinationsApi = recordApi('vaccinations');
 export const treatmentsApi = recordApi('treatments');
 export const weightsApi = recordApi('weights');
+export const habitsApi = recordApi('habits');
+
+// Dashboard summary: { healthScore, scoreParts: [{label, points, maxPoints, tip}], recentActivity, nextAppointmentDate }
+export const getPetSummary = (petId, date) => apiRequest(`/pets/${encodeURIComponent(petId)}/summary?date=${date}`);
 
 // "2026-03-01" -> "Mar 1, 2026"
 export const formatDate = (isoDate) => {
@@ -27,6 +31,13 @@ export const formatDate = (isoDate) => {
 
 // Today's local date as "YYYY-MM-DD"
 export const todayIso = () => new Date().toLocaleDateString('en-CA');
+
+// The local date n days ago as "YYYY-MM-DD"
+export const daysAgoIso = (n) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toLocaleDateString('en-CA');
+};
 
 // --- Feeding schedule (meals + "fed today" log) ---
 const feedingBase = (petId) => `/pets/${encodeURIComponent(petId)}/feeding`;

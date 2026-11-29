@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pymongo.database import Database
 from pymongo.errors import DuplicateKeyError
 
@@ -6,7 +6,7 @@ from app.core.deps import get_current_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database import get_db, new_document, now, to_out
 from app.roles import Role
-from app.schemas.user import LoginIn, RegisterIn, TokenOut, UpdateMeIn, UserOut
+from app.schemas.user import ChangePasswordIn, LoginIn, RegisterIn, TokenOut, UpdateMeIn, UserOut
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -68,6 +68,17 @@ def read_me(user: dict = Depends(get_current_user)):
     return to_out(user)
 
 
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(data: ChangePasswordIn, user: dict = Depends(get_current_user), db: Database = Depends(get_db)):
+    """AuthService.resetPassword for a logged-in user: needs the current password."""
+    if not verify_password(data.current_password, user["password_hash"]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Your current password is not correct.")
+    if data.current_password == data.new_password:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The new password must be different from the current one.")
+    db.users.update_one({"_id": user["_id"]}, {"$set": {"password_hash": hash_password(data.new_password), "updated_at": now()}})
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.put("/me", response_model=UserOut)
 def update_me(
     data: UpdateMeIn,
@@ -86,6 +97,16 @@ def update_me(
         changes["full_name"] = incoming["full_name"].strip()
     if "phone" in incoming:
         changes["phone"] = incoming["phone"]
+    if "avatar_url" in incoming:
+        changes["avatar_url"] = incoming["avatar_url"] or None
+    if "bio" in incoming:
+        changes["bio"] = (incoming["bio"] or "").strip() or None
+    if incoming.get("preferences") is not None:
+        allowed = {"feeding_reminders", "vaccination_reminders", "vet_reminders", "language"}
+        changes["preferences"] = {
+            **(user.get("preferences") or {}),
+            **{k: v for k, v in incoming["preferences"].items() if k in allowed},
+        }
     # Staff can pick their clinic / department from their profile page.
     if user["role"] == Role.CLINIC_STAFF.value:
         if "clinic_id" in incoming:

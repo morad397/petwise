@@ -1,6 +1,6 @@
 """Shop class diagram: Product, Category, Cart/CartItem, Order/OrderItem, Address."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Literal, Optional
 
 from pydantic import Field
@@ -18,6 +18,8 @@ class ProductIn(CamelModel):
     stock_quantity: int = Field(ge=0, le=1000000)
     image_url: Optional[str] = Field(default=None, max_length=MAX_IMAGE_CHARS)
     status: Literal["ACTIVE", "HIDDEN"] = "ACTIVE"
+    featured: bool = False
+    featured_until: Optional[date] = None  # FeaturedProduct.featuredTo (empty = no end date)
 
 
 class ProductUpdate(CamelModel):
@@ -28,6 +30,8 @@ class ProductUpdate(CamelModel):
     stock_quantity: Optional[int] = Field(default=None, ge=0, le=1000000)
     image_url: Optional[str] = Field(default=None, max_length=MAX_IMAGE_CHARS)
     status: Optional[Literal["ACTIVE", "HIDDEN"]] = None
+    featured: Optional[bool] = None
+    featured_until: Optional[date] = None
 
 
 class ProductOut(CamelModel):
@@ -39,6 +43,11 @@ class ProductOut(CamelModel):
     stock_quantity: int
     image_url: Optional[str] = None
     status: str
+    featured: bool = False
+    featured_until: Optional[date] = None
+    is_featured_now: bool = False  # FeaturedProduct.isCurrentlyFeatured()
+    rating_average: Optional[float] = None
+    rating_count: int = 0
 
 
 # --- cart ---

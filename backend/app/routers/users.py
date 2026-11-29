@@ -8,8 +8,8 @@ from app.core.deps import require_roles
 from app.core.security import hash_password
 from app.database import get_db, new_document, now, to_out
 from app.roles import Role
-from app.services.notify import log_activity
-from app.schemas.user import AdminUserCreateIn, AdminUserUpdateIn, UserOut
+from app.services.notify import log_activity, notify
+from app.schemas.user import AdminUserCreateIn, AdminUserUpdateIn, SetPasswordIn, UserOut
 
 # Admin-only user management
 router = APIRouter(prefix="/users", tags=["Users (admin)"])
@@ -84,6 +84,19 @@ def update_user(
     return to_out(db.users.find_one({"_id": user_id}))
 
 
+@router.post("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+def set_temporary_password(
+    user_id: int, data: SetPasswordIn, db: Database = Depends(get_db), admin: dict = Depends(admin_only)
+):
+    """For a user who forgot their password: the admin sets a temporary one and tells the user."""
+    user = _get_user_or_404(db, user_id)
+    db.users.update_one({"_id": user_id}, {"$set": {"password_hash": hash_password(data.new_password), "updated_at": now()}})
+    log_activity(db, admin, "Password Reset", f"{user['full_name']} ({user['email']})")
+    notify(db, user_id, type="PASSWORD_RESET", title="Your password was reset by an administrator",
+           message="Log in with the temporary password you received, then change it in Settings.", link="/settings")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: int, db: Database = Depends(get_db), admin: dict = Depends(admin_only)):
     user = _get_user_or_404(db, user_id)
@@ -97,5 +110,10 @@ def delete_user(user_id: int, db: Database = Depends(get_db), admin: dict = Depe
     db.reminders.delete_many({"user_id": user_id})
     db.carts.delete_one({"_id": user_id})
     db.notifications.delete_many({"user_id": user_id})
+    db.addresses.delete_many({"user_id": user_id})
+    db.reviews.delete_many({"user_id": user_id})
+    db.stories.delete_many({"user_id": user_id})
+    db.follows.delete_many({"$or": [{"follower_id": user_id}, {"following_id": user_id}]})
+    db.groups.update_many({}, {"$pull": {"member_ids": user_id}})
     log_activity(db, admin, "User Deleted", f"{user['full_name']} ({user['email']})")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -1,23 +1,7 @@
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import heroImage from '../assets/hero.png';
 
-import TopBar from '../components/TopBar';
-
-const DEFAULT_CHECKLIST = [
-  { id: 'walk', label: 'Morning walk (30 min)', done: true },
-  { id: 'breakfast', label: 'Breakfast — 250g salmon food', done: true },
-  { id: 'flea', label: 'Flea prevention tablet', done: false },
-  { id: 'chew', label: 'Dental chew stick', done: false },
-  { id: 'play', label: 'Evening playtime (20 min)', done: false },
-];
-
-const RECENT_ACTIVITY = [
-  { id: 1, icon: '💉', label: 'Flea treatment completed', time: '2 days ago' },
-  { id: 2, icon: '🩺', label: 'Vet checkup — Dr. Sarah Chen', time: '1 week ago' },
-  { id: 3, icon: '⚖️', label: 'Weight recorded: 28 kg', time: '1 week ago' },
-  { id: 4, icon: '📦', label: 'Food order delivered', time: '2 weeks ago' },
-];
 
 const REMINDER_ICONS = {
   FEEDING: '🍖', MEDICATION: '💊', VACCINATION: '💉', VET_VISIT: '🩺', WALK: '🐕', APPOINTMENT: '📅', OTHER: '🔔',
@@ -42,12 +26,14 @@ import PetImage from '../components/PetImage';
 import { getMyPets, formatWeight, getAppointments } from '../services/dataService';
 import { getCurrentUser } from '../services/authService';
 import { getReminders } from '../services/reminderService';
-import { formatDate, todayIso } from '../services/medicalService';
+import { formatDate, todayIso, getPetSummary, feedingApi } from '../services/medicalService';
+import { completeReminder } from '../services/reminderService';
 
 function Dashboard() {
   const [pets, setPets] = useState([]);
   const [userName] = useState(() => getCurrentUser().fullName || 'Pet Owner');
-  const [checklist, setChecklist] = useState(DEFAULT_CHECKLIST);
+  const [summary, setSummary] = useState(null);
+  const [todayMeals, setTodayMeals] = useState([]);
   const [activePetIndex, setActivePetIndex] = useState(0);
   const [appointments, setAppointments] = useState([]);
   const [reminders, setReminders] = useState([]);
@@ -84,7 +70,39 @@ function Dashboard() {
   }, []);
 
   const activePet = pets[activePetIndex] || pets[0] || { name: 'Your Pet', species: 'Pet', breed: '', age: '' };
-  const recentActivity = RECENT_ACTIVITY;
+  const activePetId = activePet.id;
+
+  const loadPetDay = useCallback(() => {
+    if (!activePetId) return;
+    const day = todayIso();
+    getPetSummary(activePetId, day).then(setSummary).catch(() => setSummary(null));
+    feedingApi.list(activePetId, day).then(setTodayMeals).catch(() => setTodayMeals([]));
+  }, [activePetId]);
+
+  useEffect(() => {
+    loadPetDay();
+  }, [loadPetDay]);
+  const daysAgo = (iso) => {
+    const days = Math.round((new Date(todayIso()) - new Date(iso.slice(0, 10))) / 86400000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 30) return `${days} days ago`;
+    return formatDate(iso);
+  };
+  const recentActivity = (summary?.recentActivity || []).map((a, i) => ({ id: i, icon: a.icon, label: a.label, time: daysAgo(a.date) }));
+  const healthScore = summary?.healthScore;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const scoreTips = (summary?.scoreParts || []).filter((p) => p.tip).map((p) => p.tip);
+
+  // Today's real care checklist: the pet's meals + today's reminders for this pet
+  const todayEnd = `${todayIso()}T23:59:59`;
+  const checklist = [
+    ...todayMeals.map((m) => ({ id: `meal-${m.id}`, kind: 'meal', ref: m, label: `${m.mealName} (${m.time}): ${m.food}${m.amount ? `, ${m.amount}` : ''}`, done: m.fed })),
+    ...reminders
+      .filter((r) => String(r.petId) === String(activePetId) && r.dueDate <= todayEnd)
+      .map((r) => ({ id: `rem-${r.id}`, kind: 'reminder', ref: r, label: r.title, done: false })),
+  ];
   const today = todayIso();
   const upcomingAppointments = appointments.filter(
     (a) => a.appointmentDate >= today && ['PENDING', 'CONFIRMED', 'RESCHEDULE_REQUESTED'].includes(a.status)
@@ -105,10 +123,21 @@ function Dashboard() {
   const nextVisit = upcomingAppointments.find((a) => String(a.petId) === String(activePet.id));
   const aiPicks = AI_PICKS;
 
-  const toggleChecklistItem = (id) => {
-    setChecklist((current) =>
-      current.map((item) => (item.id === id ? { ...item, done: !item.done } : item))
-    );
+  const toggleChecklistItem = async (id) => {
+    const item = checklist.find((c) => c.id === id);
+    if (!item) return;
+    try {
+      if (item.kind === 'meal') {
+        if (item.done) await feedingApi.undoFed(activePetId, item.ref.id, todayIso());
+        else await feedingApi.markFed(activePetId, item.ref.id, todayIso());
+      } else {
+        await completeReminder(item.ref.id);
+        setReminders((list) => list.filter((r) => r.id !== item.ref.id));
+      }
+      loadPetDay();
+    } catch (e) {
+      alert(e.message);
+    }
   };
 
   return (
@@ -135,12 +164,16 @@ function Dashboard() {
           <>
             <div className="dash-greeting-row">
               <div>
-                <h1 className="dash-greeting">Good morning, {userName.split(' ')[0]}! ☀️</h1>
+                <h1 className="dash-greeting">{greeting}, {userName.split(' ')[0]}!</h1>
                 <p className="dash-subgreeting">
-                  {activePet.name} is doing great today. Here&apos;s your daily summary.
+                  {healthScore == null
+                    ? `Here's ${activePet.name}'s daily summary.`
+                    : healthScore >= 80
+                      ? `${activePet.name}'s care is up to date. Here's your daily summary.`
+                      : `${activePet.name} needs a little attention: ${scoreTips[0] || 'check the summary below'}.`}
                 </p>
               </div>
-              <div className="dash-weather-pill">🌤️ 24°C · Sunny · Great walk weather!</div>
+              <div className="dash-weather-pill">📅 {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
             </div>
 
             <div className="dash-grid">
@@ -155,11 +188,11 @@ function Dashboard() {
                     <p className="dash-pet-sub">{activePet.breed} · {activePet.age} · {formatWeight(activePet, '—')}</p>
                     <div className="dash-pet-stats">
                       <div>
-                        <strong>{activePet.healthScore || 87}%</strong>
-                        <span>Health Score</span>
+                        <strong>{healthScore != null ? `${healthScore}%` : '—'}</strong>
+                        <span>Care Score</span>
                       </div>
                       <div>
-                        <strong>{nextVisit ? formatDate(nextVisit.appointmentDate).replace(/, \d{4}$/, '') : '—'}</strong>
+                        <strong>{summary?.nextAppointmentDate ? formatDate(summary.nextAppointmentDate).replace(/, \d{4}$/, '') : nextVisit ? formatDate(nextVisit.appointmentDate).replace(/, \d{4}$/, '') : '—'}</strong>
                         <span>Next Vet</span>
                       </div>
                       <div>
@@ -168,9 +201,10 @@ function Dashboard() {
                       </div>
                     </div>
                   </div>
-                  <div className="dash-health-ring" style={{ '--pct': `${activePet.healthScore || 87}%` }}>
-                    <span>{activePet.healthScore || 87}</span>
-                    <small>Health</small>
+                  <div className="dash-health-ring" style={{ '--pct': `${healthScore || 0}%` }}
+                    title={(summary?.scoreParts || []).map((p) => `${p.label}: ${p.points}/${p.maxPoints}${p.tip ? ` (${p.tip})` : ''}`).join('\n')}>
+                    <span>{healthScore ?? '—'}</span>
+                    <small>Care</small>
                   </div>
                 </section>
 
@@ -182,10 +216,13 @@ function Dashboard() {
                   <div className="dash-progress-track">
                     <div
                       className="dash-progress-fill"
-                      style={{ width: `${(checklist.filter((c) => c.done).length / checklist.length) * 100}%` }}
+                      style={{ width: `${checklist.length ? (checklist.filter((c) => c.done).length / checklist.length) * 100 : 0}%` }}
                     />
                   </div>
                   <ul className="dash-checklist">
+                    {checklist.length === 0 && (
+                      <li><span>Nothing for today. Add {activePet.name}'s meals on the <Link to={`/pets/${activePetId}/feeding`}>Feeding</Link> page.</span></li>
+                    )}
                     {checklist.map((item) => (
                       <li key={item.id} className={item.done ? 'is-done' : ''}>
                         <button
@@ -203,6 +240,7 @@ function Dashboard() {
                 <section className="section-card dash-activity-card">
                   <h3>Recent Activity</h3>
                   <ul className="dash-activity-list">
+                    {recentActivity.length === 0 && <li><small>No activity recorded yet.</small></li>}
                     {recentActivity.map((activity) => (
                       <li key={activity.id}>
                         <span className="dash-activity-icon">{activity.icon}</span>

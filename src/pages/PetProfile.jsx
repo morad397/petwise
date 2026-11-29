@@ -128,9 +128,9 @@ function PetProfile() {
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '20px' }}>
         <button className="btn btn-ghost" onClick={() => navigate('/pets')}>← Back to My Pets</button>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button className="btn btn-secondary" onClick={startEditing}>Edit Pet</button>
           <button className="btn btn-secondary" onClick={handleDelete} style={{ color: '#e11d48' }}>Delete Pet</button>
           <button className="btn btn-secondary" onClick={() => navigate('/appointments')}>Book Appointment</button>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../contexts/CartContext';
-import { placeOrder, productImage, formatPrice } from '../services/shopService';
+import { placeOrder, productImage, formatPrice, getAddresses, saveAddress } from '../services/shopService';
 import { getCurrentUser } from '../services/authService';
 
 function Checkout() {
@@ -18,10 +18,32 @@ function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState('TEST_PAYMENT');
   const [error, setError] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [saveForLater, setSaveForLater] = useState(false);
+
+  const fillFrom = (a) =>
+    setAddress({
+      fullName: a.fullName || '',
+      street: a.street || '',
+      city: a.city || '',
+      postalCode: a.postalCode || '',
+      country: a.country || 'Israel',
+      phone: a.phone || '',
+    });
 
   useEffect(() => {
     refreshCart(); // latest prices and stock
   }, [refreshCart]);
+
+  useEffect(() => {
+    getAddresses()
+      .then((list) => {
+        setSavedAddresses(list);
+        const preferred = list.find((a) => a.isDefault) || list[0];
+        if (preferred) fillFrom(preferred);
+      })
+      .catch(() => setSavedAddresses([]));
+  }, []);
 
   const run = async (action) => {
     try {
@@ -53,6 +75,9 @@ function Checkout() {
         },
         paymentMethod
       );
+      if (saveForLater) {
+        await saveAddress({ ...address, label: null, isDefault: savedAddresses.length === 0 }).catch(() => {});
+      }
       resetCart();
       navigate('/orders', { state: { placedOrderId: order.id } });
     } catch (e) {
@@ -88,7 +113,7 @@ function Checkout() {
 
       {error && <p style={{ color: '#d93025', fontWeight: 'bold', padding: '12px', background: '#fce8e6', borderRadius: '8px' }}>{error}</p>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '24px', alignItems: 'start' }}>
         <section className="section-card">
           <h2>Items</h2>
           {cart.items.map((item) => (
@@ -120,6 +145,20 @@ function Checkout() {
         <section className="section-card">
           <h2>Shipping &amp; payment</h2>
           <form className="form-card" onSubmit={handleSubmit}>
+            {savedAddresses.length > 0 && (
+              <label className="form-group">
+                <span>Saved address</span>
+                <select defaultValue={(savedAddresses.find((a) => a.isDefault) || savedAddresses[0]).id}
+                  onChange={(e) => {
+                    const chosen = savedAddresses.find((a) => String(a.id) === e.target.value);
+                    if (chosen) fillFrom(chosen);
+                  }}>
+                  {savedAddresses.map((a) => (
+                    <option key={a.id} value={a.id}>{a.label || a.street}: {a.street}, {a.city}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="form-group">
               <span>Full name *</span>
               <input name="fullName" value={address.fullName} onChange={handleChange} required />
@@ -139,6 +178,11 @@ function Checkout() {
             <label className="form-group">
               <span>Phone</span>
               <input name="phone" value={address.phone} onChange={handleChange} />
+            </label>
+
+            <label className="checkbox-row">
+              <input type="checkbox" checked={saveForLater} onChange={(e) => setSaveForLater(e.target.checked)} />
+              Save this address for next time
             </label>
 
             <fieldset style={{ border: '1px solid #eef1f6', borderRadius: '12px', padding: '12px 16px' }}>

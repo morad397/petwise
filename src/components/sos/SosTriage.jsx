@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 const TRIAGE_LEVELS = [

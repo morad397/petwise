@@ -25,19 +25,25 @@ backend/
 
 | Collection | From class diagram | Main fields |
 |---|---|---|
-| `users` | User, UserRole, Staff | full_name, email (unique), password_hash, role, clinic_id, department |
+| `users` | User, UserRole, Staff | full_name, email (unique), password_hash, role, clinic_id, department, avatar_url, bio, preferences |
 | `clinics` | Clinic / VeterinaryService / Schedule | name, city, opening_hours[], services[], appointment_duration_minutes |
 | `pets` | Pet | owner_id → users, name, species, breed, age, weight_kg, image_url |
 | `vaccinations` | VaccinationRecord | pet_id, vaccine_name, date_administered, next_due_date, veterinarian |
 | `treatments` | TreatmentRecord | pet_id, kind (VET_VISIT / MEDICATION), diagnosis, treatment_date, medication, appointment_id |
 | `weights` | WeightRecord | pet_id, weight_kg, recorded_date |
+| `habits` | — | pet_id, activity (WALK / PLAY / TRAINING / GROOMING / OTHER), duration_minutes, activity_date |
 | `reminders` | Reminder | user_id, pet_id, type, title, due_date, is_completed, source (set when created automatically) |
-| `products` | Product / Category | name, category, price, stock_quantity, image_url, status |
+| `products` | Product / Category | name, category, price, stock_quantity, image_url, status, featured, featured_until |
+| `reviews` | — | product_id, user_id (one review each), rating 1-5, comment, verified_purchase |
+| `addresses` | Address | user_id, label, full_name, street, city, postal_code, phone, is_default |
 | `carts` | Cart / CartItem | _id = user id, items [{product_id, quantity}] |
 | `orders` | Order / OrderItem / Address | user_id, items (copied at order time), total_amount, payment_method, payment_status, status, shipping_address |
 | `posts` | CommunityPost / Like | author_id, content, media_url, hashtags, liked_by [user ids], bookmarked_by, comment_count |
 | `comments` | Comment | post_id, author_id, content |
 | `post_reports` | — | post_id, reported_by, reason |
+| `stories` | — | user_id, media_url, media_type, caption, viewed_by [], expires_at (24 h) |
+| `groups` | — | name, description, image_url, member_ids [] |
+| `follows` | — | follower_id, following_id (unique pair) |
 | `settings` | — | `_id: "emergency"`: SOS contact name, phone, availability, disclaimer |
 | `emergency_guides` | — | title, summary, warning, instructions [], source, active |
 | `feeding_schedules` | — | pet_id, meal_name, time, food, amount |
@@ -100,11 +106,13 @@ about a minute while it wakes up, so open the site a minute before a demo.
 | POST | `/api/auth/register` | anyone | Sign up as `PET_OWNER` or `CLINIC_STAFF` (not `ADMIN`) |
 | POST | `/api/auth/login` | anyone | Returns `{ accessToken, user }` |
 | GET | `/api/auth/me` | logged in | Current user (server is the source of truth for the role) |
-| PUT | `/api/auth/me` | logged in | Update own name / email / phone (not role) |
+| PUT | `/api/auth/me` | logged in | Update own name / email / phone / photo / bio / preferences (not role) |
+| POST | `/api/auth/change-password` | logged in | Change own password (current password required) |
 | GET | `/api/users` | admin | List all users |
 | POST | `/api/users` | admin | Create a user of any role |
 | PATCH | `/api/users/{id}` | admin | Change role, clinic, department, status |
-| DELETE | `/api/users/{id}` | admin | Delete a user (and their pets) |
+| DELETE | `/api/users/{id}` | admin | Delete a user (and their pets, addresses, reviews, stories, follows) |
+| POST | `/api/users/{id}/password` | admin | Set a temporary password (the user is notified) |
 | GET | `/api/clinics` | anyone | List clinics (needed by the sign-up page) |
 | GET | `/api/clinics/{id}` | anyone | One clinic |
 | POST | `/api/clinics` | admin | Create clinic |
@@ -125,6 +133,9 @@ about a minute while it wakes up, so open the site a minute before a demo.
 | PUT/DELETE | `/api/pets/{id}/treatments/{recordId}` | owner, admin, staff who added it | Change / delete |
 | GET/POST | `/api/pets/{id}/weights` | owner, admin, clinic staff* | Weight entries (pet weight follows the newest) |
 | PUT/DELETE | `/api/pets/{id}/weights/{recordId}` | owner, admin, staff who added it | Change / delete |
+| GET/POST | `/api/pets/{id}/habits` | owner, admin, clinic staff* | Activity log: walks, play, training, grooming |
+| PUT/DELETE | `/api/pets/{id}/habits/{recordId}` | owner, admin, staff who added it | Change / delete |
+| GET | `/api/pets/{id}/summary?date=YYYY-MM-DD` | owner, admin, clinic staff* | Dashboard: care score (0-100) with breakdown, recent activity, next appointment |
 | GET/POST | `/api/reminders` | logged in | My reminders / add one |
 | PUT/DELETE | `/api/reminders/{id}` | owner of the reminder | Change / delete |
 | POST | `/api/reminders/{id}/complete` | owner of the reminder | Mark done |
@@ -147,7 +158,7 @@ about a minute while it wakes up, so open the site a minute before a demo.
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/products` | anyone | Active products (`?include_hidden=true` for admin lists) |
+| GET | `/api/products` | anyone | Active products with rating (`?featured=true`, `?include_hidden=true` for admin lists) |
 | POST/PUT/DELETE | `/api/products[/{id}]` | admin | Manage products and stock |
 | GET | `/api/cart` | logged in | My cart with current prices, total and stock |
 | PUT | `/api/cart/items/{productId}` | logged in | Add / set quantity (refused above stock) |
@@ -156,12 +167,24 @@ about a minute while it wakes up, so open the site a minute before a demo.
 | GET | `/api/orders[/{id}]` | logged in | My orders (admin: all) |
 | POST | `/api/orders/{id}/cancel` | order owner | Cancel while PROCESSING (stock back, refund) |
 | POST | `/api/orders/{id}/status` | admin | SHIPPED / DELIVERED / CANCELLED |
-| GET/POST | `/api/posts` | logged in | Feed (`?hashtag=`, `?saved=true`) / new post |
+| GET/POST | `/api/products/{id}/reviews` | logged in | Reviews / write or update my review (verified purchase is detected) |
+| DELETE | `/api/reviews/{id}` | author, admin | Delete a review |
+| GET/POST | `/api/addresses` | logged in | My saved addresses (max 10, one default) |
+| PUT/DELETE | `/api/addresses/{id}` | owner | Change / delete |
+| GET/POST | `/api/posts` | logged in | Feed (`?hashtag=`, `?saved=true`, `?following=true`) / new post |
 | PUT | `/api/posts/{id}` | author | Edit |
 | DELETE | `/api/posts/{id}` | author, admin | Delete (with its comments) |
 | POST | `/api/posts/{id}/like` · `/bookmark` · `/report` | logged in | Toggle like / save, report |
 | GET/POST | `/api/posts/{id}/comments` | logged in | Comments |
 | DELETE | `/api/comments/{id}` | author, admin | Delete a comment |
+| GET/POST | `/api/stories` | logged in | Stories from the last 24 hours / add one |
+| POST | `/api/stories/{id}/view` | logged in | Mark seen |
+| DELETE | `/api/stories/{id}` | author, admin | Delete |
+| GET | `/api/groups` | logged in | Groups with member count |
+| POST | `/api/groups` | admin | Create a group |
+| POST | `/api/groups/{id}/join` · `/leave` | logged in | Join / leave |
+| GET | `/api/community/suggested-friends` · `/following` | logged in | People to follow / people I follow |
+| POST/DELETE | `/api/users/{id}/follow` | logged in | Follow (the user is notified) / unfollow |
 
 ### Module 5: notifications and administration
 
@@ -189,7 +212,7 @@ about a minute while it wakes up, so open the site a minute before a demo.
 
 Notifications are sent on events: appointment requested / changed / cancelled (to the clinic's staff),
 confirmed / rejected / new time suggested / completed (to the owner), order shipped / delivered /
-cancelled (to the buyer), a new comment on your post, and a post removed by an admin.
+cancelled (to the buyer), a new comment on your post, a post removed by an admin, a new follower, and a password reset by an admin.
 
 Payment is simulated (test environment): "TEST_PAYMENT" is marked paid with a fake reference,
 "CASH_ON_DELIVERY" is paid on delivery. No card details are collected or stored.

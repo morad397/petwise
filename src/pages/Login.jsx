@@ -1,25 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { login, homePathForRole } from '../services/authService';
 
 function Login() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    email: '',
+  // the last signed-in email is filled in for convenience
+  const [form, setForm] = useState(() => ({
+    email: JSON.parse(localStorage.getItem('petwise-user') || '{}').email || '',
     password: '',
-  });
+  }));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    const savedUser = JSON.parse(localStorage.getItem('petwise-user') || '{}');
-    if (savedUser.email) {
-      setForm((current) => ({
-        ...current,
-        email: savedUser.email,
-      }));
-    }
-  }, []);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -97,6 +88,10 @@ function Login() {
               {isSubmitting ? 'Logging in…' : 'Log In'}
             </button>
           </form>
+
+          <p style={{ color: '#64748b', fontSize: '0.9rem', margin: '12px 0 0' }}>
+            Forgot your password? Ask your clinic or the PetWise administrator to reset it, then change it in Settings.
+          </p>
 
           <p className="auth-link-row">
             Don’t have an account?

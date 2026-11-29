@@ -32,6 +32,7 @@ class PostOut(CamelModel):
     author_id: int
     author_name: str
     author_role: str
+    author_avatar: Optional[str] = None
     content: str
     media_url: Optional[str] = None
     media_type: Optional[str] = None
@@ -64,6 +65,7 @@ class CommentOut(CamelModel):
     post_id: int
     author_id: int
     author_name: str
+    author_avatar: Optional[str] = None
     content: str
     created_at: datetime
 

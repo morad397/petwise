@@ -2404,3 +2404,148 @@ body.dark .action-list-item:hover {
   border: 1px solid #e2e8f0;
   outline: none;
 }
+
+/* =============== PHONE LAYOUT (top bar, drop-downs, tables) =============== */
+@media (max-width: 760px) {
+  .page-topbar {
+    flex-wrap: wrap;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* the nav links scroll sideways inside the bar instead of widening the page */
+  .main-nav-new {
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .main-nav-new::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-item {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+  }
+
+  /* cart and notification drop-downs use the full screen width */
+  .cart-dropdown {
+    position: fixed;
+    top: 72px;
+    left: 8px;
+    right: 8px;
+    width: auto !important;
+    max-height: 80vh;
+  }
+
+  /* wide tables scroll inside their card */
+  .table-responsive,
+  .section-card:has(> table),
+  .section-card:has(> div > table) {
+    overflow-x: auto;
+  }
+
+  .admin-table {
+    min-width: 560px;
+  }
+}
+
+/* grid columns may shrink below their content width (prevents sideways overflow) */
+.dash-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.dash-col-main,
+.dash-col-side,
+.community-main,
+.community-sidebar {
+  min-width: 0;
+}
+
+.community-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.community-page {
+  padding: 24px;
+}
+
+@media (min-width: 1024px) {
+  .community-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .community-page {
+    padding: 8px 0;
+  }
+
+  .community-sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .create-post-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-buttons {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .hero-grid,
+  .hero-copy {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .simple-hero {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}
+
+/* At any width: if the menu doesn't fit, it scrolls inside the top bar instead of widening the page */
+.page-topbar {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.main-nav-new {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.main-nav-new::-webkit-scrollbar {
+  display: none;
+}
+
+.main-nav-new .nav-item,
+.page-topbar > :not(.main-nav-new) {
+  flex-shrink: 0;
+}
+
+/* when the top bar is stacked (narrow screens), the menu may not be wider than the bar */
+.main-nav-new {
+  max-width: 100%;
+}

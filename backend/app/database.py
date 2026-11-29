@@ -3,7 +3,8 @@
 Collections (one per class-diagram entity):
   users, clinics, pets, vaccinations, treatments, weights, reminders, appointments, schedule_blocks,
   products, carts, orders, posts, comments, post_reports, notifications, activity_log,
-  settings, emergency_guides, feeding_schedules, feeding_logs, counters
+  settings, emergency_guides, feeding_schedules, feeding_logs, reviews, addresses, habits,
+  stories, groups, follows, counters
 
 Every document keeps the BaseEntity fields from the class diagrams:
   _id (number), created_at, updated_at, status
@@ -76,7 +77,7 @@ def to_out(doc):
 def create_indexes(db: Database) -> None:
     db.users.create_index([("email", ASCENDING)], unique=True)
     db.pets.create_index([("owner_id", ASCENDING)])
-    for records in ("vaccinations", "treatments", "weights"):
+    for records in ("vaccinations", "treatments", "weights", "habits"):
         db[records].create_index([("pet_id", ASCENDING)])
     db.reminders.create_index([("user_id", ASCENDING), ("due_date", ASCENDING)])
     db.appointments.create_index([("user_id", ASCENDING)])
@@ -87,6 +88,10 @@ def create_indexes(db: Database) -> None:
     db.comments.create_index([("post_id", ASCENDING)])
     db.notifications.create_index([("user_id", ASCENDING), ("is_read", ASCENDING)])
     db.feeding_schedules.create_index([("pet_id", ASCENDING)])
+    db.reviews.create_index([("product_id", ASCENDING), ("user_id", ASCENDING)], unique=True)
+    db.addresses.create_index([("user_id", ASCENDING)])
+    db.stories.create_index([("expires_at", ASCENDING)])
+    db.follows.create_index([("follower_id", ASCENDING), ("following_id", ASCENDING)], unique=True)
     db.feeding_logs.create_index([("schedule_id", ASCENDING), ("date", ASCENDING)])
     db.schedule_blocks.create_index(
         [("clinic_id", ASCENDING), ("date", ASCENDING), ("time", ASCENDING)], unique=True

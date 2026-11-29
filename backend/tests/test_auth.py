@@ -121,3 +121,26 @@ def test_admin_deleting_user_also_deletes_their_pets(client, admin_headers, db):
     owner_id = db.users.find_one({"email": "owner@test.com"})["_id"]
     assert client.delete(f"/api/users/{owner_id}", headers=admin_headers).status_code == 204
     assert db.pets.count_documents({}) == 0
+
+
+def test_change_password(client):
+    headers = auth_headers(client, password="secret123")
+    url = "/api/auth/change-password"
+    assert client.post(url, headers=headers, json={"currentPassword": "wrong", "newPassword": "newpass99"}).status_code == 400
+    assert client.post(url, headers=headers, json={"currentPassword": "secret123", "newPassword": "secret123"}).status_code == 400
+    assert client.post(url, headers=headers, json={"currentPassword": "secret123", "newPassword": "123"}).status_code == 422
+    assert client.post(url, headers=headers, json={"currentPassword": "secret123", "newPassword": "newpass99"}).status_code == 204
+    assert client.post("/api/auth/login", json={"email": "owner@test.com", "password": "secret123"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "owner@test.com", "password": "newpass99"}).status_code == 200
+    assert client.post(url, json={"currentPassword": "x", "newPassword": "yyyyyy"}).status_code == 401  # login needed
+
+
+def test_admin_sets_temporary_password(client, admin_headers):
+    register(client, password="secret123")
+    owner_id = client.get("/api/users", headers=admin_headers).json()[-1]["id"]
+    owner = {"Authorization": "Bearer " + client.post("/api/auth/login", json={"email": "owner@test.com", "password": "secret123"}).json()["accessToken"]}
+    assert client.post(f"/api/users/{owner_id}/password", headers=owner, json={"newPassword": "temp1234"}).status_code == 403
+    assert client.post(f"/api/users/{owner_id}/password", headers=admin_headers, json={"newPassword": "temp1234"}).status_code == 204
+    assert client.post("/api/auth/login", json={"email": "owner@test.com", "password": "temp1234"}).status_code == 200
+    notes = client.get("/api/notifications", headers=owner).json()["items"]
+    assert notes[0]["type"] == "PASSWORD_RESET"

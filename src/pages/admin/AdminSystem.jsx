@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Server, Database, Brain, Bell, CreditCard, Activity, Save, TriangleAlert, CheckCircle } from 'lucide-react';
+import { Server, Database, Brain, Bell, CreditCard, Activity, Save, TriangleAlert } from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
 import { resetDevelopmentData } from '../../services/dataService';
 import { getActivityLog, getAdminStats } from '../../services/adminService';
@@ -10,15 +10,16 @@ const formatLogDate = (iso) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export default function AdminSystem() {
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState(() => ({
     appName: 'PetWise',
     supportEmail: 'support@petwise.com',
     language: 'English',
     maintenanceMode: false,
     registrationEnabled: true,
     emailNotifications: true,
-    appointmentReminders: true
-  });
+    appointmentReminders: true,
+    ...JSON.parse(localStorage.getItem('petwise-admin-settings') || '{}'),
+  }));
   
   const [emergencySettings, setEmergencySettings] = useState({
     emergencyPhone: '',
@@ -65,11 +66,6 @@ export default function AdminSystem() {
   };
 
   useEffect(() => {
-    const saved = localStorage.getItem('petwise-admin-settings');
-    if (saved) {
-      setSettings(JSON.parse(saved));
-    }
-
     // Emergency contact info is shared with every user through the API
     getEmergencySettings()
       .then(setEmergencySettings)
@@ -147,7 +143,7 @@ export default function AdminSystem() {
           </div>
         </section>
 
-        <div className="admin-content-grid" style={{ marginTop: '0', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))' }}>
+        <div className="admin-content-grid" style={{ marginTop: '0', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))' }}>
           {/* SECTION B: APPLICATION SETTINGS */}
           <section className="section-card">
             <div className="card-header">
@@ -298,7 +294,7 @@ export default function AdminSystem() {
               </h3>
             </div>
             
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '24px' }}>
               
               {/* Reset Tool */}
               <div style={{ background: '#fef2f2', padding: '20px', borderRadius: '12px', border: '1px solid #fecaca' }}>

@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function UserAvatar({ user, size = 40 }) {
   if (!user) return null;
@@ -22,9 +21,9 @@ export default function UserAvatar({ user, size = 40 }) {
         flexShrink: 0
       }}
     >
-      {user.avatar ? (
+      {user.avatar || user.avatarUrl ? (
         <img 
-          src={user.avatar} 
+          src={user.avatar || user.avatarUrl} 
           alt={user.name || user.fullName} 
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />

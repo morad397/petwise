@@ -1,4 +1,4 @@
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useCart } from '../contexts/CartContext';
 import { logout } from '../services/authService';
@@ -17,48 +17,32 @@ import {
   Moon,
   Sun, 
   LogOut, 
-  ChevronDown,
-  X,
-  Check,
-  Plus
+  X
 } from 'lucide-react';
 
 export default function TopBar() {
-  const location = useLocation();
   const navigate = useNavigate();
   const { cart, isCartOpen, toggleCart, closeCart, refreshCart, removeFromCart, changeQuantity, resetCart } = useCart();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isStaff, setIsStaff] = useState(false);
-  const [userName, setUserName] = useState('User');
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  // the signed-in user's role, read once from the saved session
+  const [role] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('petwise-user') || '{}').role;
+    } catch {
+      return undefined;
+    }
+  });
+  const isAdmin = role === 'admin' || role === 'ADMIN';
+  const isStaff = role === 'CLINIC_STAFF';
+  const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('petwise-theme') === 'dark');
 
   useEffect(() => {
-    // Check if user is admin or staff
-    try {
-      const user = JSON.parse(localStorage.getItem('petwise-user') || '{}');
-      if (user.role === 'admin' || user.role === 'ADMIN') {
-        setIsAdmin(true);
-        if (user.fullName) setUserName(user.fullName);
-      } else if (user.role === 'CLINIC_STAFF') {
-        setIsStaff(true);
-        if (user.fullName) setUserName(user.fullName);
-      } else {
-        if (user.fullName) setUserName(user.fullName);
-      }
-    } catch (e) {
-      console.error('Failed to parse user', e);
-    }
-
     // Load this user's cart from the server
     refreshCart();
-
-    // Load theme preference
-    const savedTheme = localStorage.getItem('petwise-theme');
-    if (savedTheme === 'dark') {
-      setIsDarkMode(true);
-      document.body.classList.add('dark');
-    }
   }, [refreshCart]);
+
+  useEffect(() => {
+    document.body.classList.toggle('dark', isDarkMode);
+  }, [isDarkMode]);
 
   const runCartAction = async (action) => {
     try {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, Edit2, Trash2, Shield } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2 } from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
 import ConfirmationModal from '../../components/admin/ConfirmationModal';
 import { getClinics, createClinic, updateClinic } from '../../services/dataService';

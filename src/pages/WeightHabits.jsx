@@ -2,13 +2,22 @@ import { useParams, useNavigate } from 'react-router-dom';
 import usePet from '../hooks/usePet';
 import useRecords from '../hooks/useRecords';
 import RecordSection from '../components/medical/RecordSection';
-import { weightsApi, formatDate, todayIso } from '../services/medicalService';
+import { weightsApi, habitsApi, formatDate, todayIso, daysAgoIso } from '../services/medicalService';
+
+const ACTIVITIES = [
+  { value: 'WALK', label: 'Walk', icon: '🐕' },
+  { value: 'PLAY', label: 'Play', icon: '🎾' },
+  { value: 'TRAINING', label: 'Training', icon: '🎓' },
+  { value: 'GROOMING', label: 'Grooming', icon: '🛁' },
+  { value: 'OTHER', label: 'Other', icon: '🐾' },
+];
 
 function WeightHabits() {
   const { petId } = useParams();
   const navigate = useNavigate();
   const { pet, loading } = usePet(petId);
   const weights = useRecords(weightsApi, petId, Boolean(pet));
+  const habits = useRecords(habitsApi, petId, Boolean(pet));
 
   if (loading) return <p>Loading...</p>;
   if (!pet) return null;
@@ -62,12 +71,47 @@ function WeightHabits() {
         }}
       />
 
-      <section className="section-card">
-        <h2>Habits &amp; Activity for {pet.name}</h2>
-        <div className="empty-state" style={{ padding: '40px 20px', textAlign: 'center' }}>
-          <p>No habits added for {pet.name}.</p>
-        </div>
-      </section>
+      {habits.error && <p style={{ color: '#d93025', fontWeight: 'bold' }}>{habits.error}</p>}
+      {(() => {
+        const weekAgo = daysAgoIso(6);
+        const minutes = habits.records.filter((h) => h.activityDate >= weekAgo).reduce((sum, h) => sum + h.durationMinutes, 0);
+        return habits.records.length > 0 && (
+          <p style={{ margin: '0 0 8px', color: '#4a5568' }}>
+            <strong>This week:</strong> {minutes} minutes of activity
+          </p>
+        );
+      })()}
+      <RecordSection
+        title={`Habits & Activity for ${pet.name}`}
+        addLabel="Add Activity"
+        emptyText={`No activities added for ${pet.name}. Log walks, play time or training.`}
+        records={habits.records}
+        initialValues={{ activity: 'WALK', durationMinutes: '30', activityDate: todayIso(), notes: '' }}
+        fields={[
+          { name: 'activity', label: 'Activity', type: 'select', required: true, options: ACTIVITIES.map((a) => ({ value: a.value, label: `${a.icon} ${a.label}` })) },
+          { name: 'durationMinutes', label: 'Minutes', type: 'number', step: '1', required: true },
+          { name: 'activityDate', label: 'Date', type: 'date', required: true },
+          { name: 'notes', label: 'Notes' },
+        ]}
+        onCreate={async (values) => {
+          await habitsApi.create(pet.id, { ...values, durationMinutes: Number(values.durationMinutes) });
+          await habits.reload();
+        }}
+        onDelete={async (record) => {
+          await habitsApi.remove(pet.id, record.id);
+          await habits.reload();
+        }}
+        renderRecord={(h) => {
+          const info = ACTIVITIES.find((a) => a.value === h.activity) || ACTIVITIES[ACTIVITIES.length - 1];
+          return (
+            <>
+              <strong style={{ fontSize: '1.05rem' }}>{info.icon} {info.label} • {h.durationMinutes} min</strong>
+              <p style={{ margin: '4px 0 0', color: '#4a5568' }}>{formatDate(h.activityDate)}{h.createdByName ? ` • by ${h.createdByName}` : ''}</p>
+              {h.notes && <p style={{ margin: '4px 0 0', color: '#64748b' }}>{h.notes}</p>}
+            </>
+          );
+        }}
+      />
     </>
   );
 }

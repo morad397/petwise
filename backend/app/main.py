@@ -16,9 +16,12 @@ from app.routers import (
     feeding,
     medical,
     notifications,
+    pet_summary,
     pets,
     reminders,
+    reviews_addresses,
     shop,
+    social,
     staff,
     users,
 )
@@ -40,7 +43,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="PetWise API",
     description="Backend for the PetWise pet-care platform (Kinneret College final project).",
-    version="0.6.0",
+    version="0.8.0",
     lifespan=lifespan,
 )
 
@@ -60,15 +63,19 @@ app.include_router(pets.router, prefix=API_PREFIX)
 app.include_router(medical.vaccinations_router, prefix=API_PREFIX)
 app.include_router(medical.treatments_router, prefix=API_PREFIX)
 app.include_router(medical.weights_router, prefix=API_PREFIX)
+app.include_router(medical.habits_router, prefix=API_PREFIX)
+app.include_router(pet_summary.router, prefix=API_PREFIX)
 app.include_router(reminders.router, prefix=API_PREFIX)
 app.include_router(appointments.router, prefix=API_PREFIX)
 app.include_router(staff.router, prefix=API_PREFIX)
 app.include_router(shop.router, prefix=API_PREFIX)
 app.include_router(community.router, prefix=API_PREFIX)
+app.include_router(social.router, prefix=API_PREFIX)
 app.include_router(notifications.router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)
 app.include_router(emergency.router, prefix=API_PREFIX)
 app.include_router(feeding.router, prefix=API_PREFIX)
+app.include_router(reviews_addresses.router, prefix=API_PREFIX)
 
 
 @app.get("/api/health", tags=["Health"])

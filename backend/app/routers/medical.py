@@ -18,6 +18,9 @@ from app.database import get_db, new_document, now, to_out
 from app.roles import Role
 from app.schemas.common import CamelModel
 from app.schemas.medical import (
+    HabitIn,
+    HabitOut,
+    HabitUpdate,
     TreatmentIn,
     TreatmentOut,
     TreatmentUpdate,
@@ -175,4 +178,14 @@ weights_router = make_record_router(
     sort_field="recorded_date",
     after_save=_sync_pet_weight,
     after_delete=_sync_pet_weight,
+)
+
+habits_router = make_record_router(
+    collection="habits",
+    path="habits",
+    tag="Medical records",
+    create_schema=HabitIn,
+    update_schema=HabitUpdate,
+    out_schema=HabitOut,
+    sort_field="activity_date",
 )

@@ -66,6 +66,7 @@ def _can_moderate(user: dict, author_id: int) -> bool:
 def list_posts(
     hashtag: Optional[str] = None,
     saved: bool = False,
+    following: bool = False,
     user: dict = Depends(get_current_user),
     db: Database = Depends(get_db),
 ):
@@ -74,7 +75,20 @@ def list_posts(
         query["hashtags"] = hashtag if hashtag.startswith("#") else f"#{hashtag}"
     if saved:
         query["bookmarked_by"] = user["_id"]
-    return [_post_out(p, user) for p in db.posts.find(query).sort("_id", -1).limit(100)]
+    if following:  # posts from people I follow (and my own)
+        followed = [f["following_id"] for f in db.follows.find({"follower_id": user["_id"]}, {"following_id": 1})]
+        query["author_id"] = {"$in": [*followed, user["_id"]]}
+    posts = list(db.posts.find(query).sort("_id", -1).limit(100))
+    avatars = _avatars(db, {p["author_id"] for p in posts})
+    return [{**_post_out(p, user), "author_avatar": avatars.get(p["author_id"])} for p in posts]
+
+
+def _avatars(db: Database, user_ids) -> dict:
+    return {
+        u["_id"]: u.get("avatar_url")
+        for u in db.users.find({"_id": {"$in": list(user_ids)}}, {"avatar_url": 1})
+        if u.get("avatar_url")
+    }
 
 
 @router.post("/posts", response_model=PostOut, status_code=status.HTTP_201_CREATED)
@@ -171,7 +185,9 @@ def report_post(post_id: int, data: ReportIn, user: dict = Depends(get_current_u
 @router.get("/posts/{post_id}/comments", response_model=List[CommentOut])
 def list_comments(post_id: int, user: dict = Depends(get_current_user), db: Database = Depends(get_db)):
     _load_post(db, post_id)
-    return [to_out(c) for c in db.comments.find({"post_id": post_id}).sort("_id", 1)]
+    comments = list(db.comments.find({"post_id": post_id}).sort("_id", 1))
+    avatars = _avatars(db, {c["author_id"] for c in comments})
+    return [{**to_out(c), "author_avatar": avatars.get(c["author_id"])} for c in comments]
 
 
 @router.post("/posts/{post_id}/comments", response_model=CommentOut, status_code=status.HTTP_201_CREATED)

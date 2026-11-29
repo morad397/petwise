@@ -61,6 +61,9 @@ export async function updateMe(changes) {
   return user;
 }
 
+export const changePassword = (currentPassword, newPassword) =>
+  apiRequest('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
+
 export function logout() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
@@ -83,3 +86,5 @@ export const adminCreateUser = (userData) => apiRequest('/users', { method: 'POS
 export const adminUpdateUser = (userId, changes) =>
   apiRequest(`/users/${userId}`, { method: 'PATCH', body: changes });
 export const adminDeleteUser = (userId) => apiRequest(`/users/${userId}`, { method: 'DELETE' });
+export const adminSetPassword = (userId, newPassword) =>
+  apiRequest(`/users/${userId}/password`, { method: 'POST', body: { newPassword } });

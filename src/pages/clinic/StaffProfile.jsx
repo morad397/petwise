@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { updateMe, getCurrentUser } from '../../services/authService';
 import { getClinics } from '../../services/dataService';
+import ChangePasswordCard from '../../components/ChangePasswordCard';
 
 function StaffProfile() {
   const [staffMember, setStaffMember] = useState(getCurrentUser);
@@ -54,7 +55,7 @@ function StaffProfile() {
         <p style={{ color: '#64748b' }}>Manage your personal details and view your clinic assignment.</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '24px' }}>
         
         {/* Left Column: Read-Only Info */}
         <section className="section-card" style={{ alignSelf: 'start', gridColumn: 'span 1' }}>
@@ -151,6 +152,10 @@ function StaffProfile() {
               </button>
             </div>
           </form>
+        </section>
+
+        <section className="section-card" style={{ gridColumn: 'span 1' }}>
+          <ChangePasswordCard />
         </section>
 
       </div>

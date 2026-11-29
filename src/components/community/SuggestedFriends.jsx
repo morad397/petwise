@@ -1,22 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { UserPlus } from 'lucide-react';
-import { getSuggestedFriends, followUser, unfollowUser } from '../../services/communityService';
+import { getSuggestedFriends, followUser } from '../../services/communityService';
 import UserAvatar from '../UserAvatar';
 
-export default function SuggestedFriends({ currentUser }) {
+export default function SuggestedFriends({ currentUser, onFollowChange }) {
   const [suggestions, setSuggestions] = useState([]);
 
-  useEffect(() => {
-    // Only Pet Owners should typically follow other Pet Owners
-    if (currentUser?.role === 'PET_OWNER') {
-      setSuggestions(getSuggestedFriends(currentUser.id));
-    }
-  }, [currentUser]);
+  const isOwner = currentUser?.role === 'PET_OWNER';
 
-  const handleFollow = (userId) => {
-    followUser(currentUser.id, userId);
-    // Refresh list (they will disappear from suggestions since they are now followed)
-    setSuggestions(getSuggestedFriends(currentUser.id));
+  useEffect(() => {
+    // Only Pet Owners follow other Pet Owners
+    if (isOwner) getSuggestedFriends().then(setSuggestions).catch(() => setSuggestions([]));
+  }, [isOwner]);
+
+  const handleFollow = async (userId) => {
+    try {
+      await followUser(userId);
+      // they disappear from suggestions once followed
+      setSuggestions(await getSuggestedFriends());
+      onFollowChange?.();
+    } catch (err) {
+      alert(err.message);
+    }
   };
 
   if (currentUser?.role !== 'PET_OWNER') {
@@ -38,7 +43,9 @@ export default function SuggestedFriends({ currentUser }) {
               <UserAvatar user={user} size={40} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <strong style={{ display: 'block', fontSize: '0.95rem', color: '#0f2138', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.fullName}</strong>
-                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Pet Owner</span>
+                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                  {user.petNames?.length ? `Owner of ${user.petNames.join(', ')}` : 'Pet Owner'}
+                </span>
               </div>
               <button 
                 onClick={() => handleFollow(user.id)}

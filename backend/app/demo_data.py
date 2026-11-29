@@ -211,6 +211,18 @@ def create_demo(api: Api, password: str) -> None:
     api.call("POST", f"/posts/{spam['id']}/report", dana, {"reason": "Spam / selling medicine without a prescription"})
     print("  community: 4 posts, likes, comments, a saved post, one reported post")
 
+    # --- stories, groups, follows ---
+    api.call("POST", "/stories", dana, {"mediaUrl": "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=600&q=80",
+                                       "caption": "Morning walk with Rex"})
+    groups = {g["name"]: g["id"] for g in api.call("GET", "/groups", dana)}
+    for token, names in [(dana, ["Dog Owners", "Cat Lovers", "Kinneret Walks"]), (yossi, ["Dog Owners", "New Pet Parents"])]:
+        for name in names:
+            if name in groups:
+                api.call("POST", f"/groups/{groups[name]}/join", token)
+    yossi_id = api.call("GET", "/auth/me", yossi)["id"]
+    api.call("POST", f"/users/{yossi_id}/follow", dana)
+    print("  community extras: a story, group members, Dana follows Yossi")
+
 
 def reset_demo(api: Api, db) -> None:
     admin = api.login(settings.admin_email, settings.admin_password)
@@ -231,6 +243,7 @@ def reset_demo(api: Api, db) -> None:
     db.posts.delete_many({"_id": {"$in": post_ids}})
     db.posts.update_many({}, {"$pull": {"liked_by": {"$in": ids}, "bookmarked_by": {"$in": ids}}})
     db.schedule_blocks.delete_many({"created_by": {"$in": ids}})
+    db.stories.delete_many({"user_id": {"$in": ids}})
     for user in demo_users:  # removes pets, records, feeding, reminders, cart, notifications
         api.call("DELETE", f"/users/{user['_id']}", admin)
     print(f"Removed {len(ids)} demo accounts and their data.")

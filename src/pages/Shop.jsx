@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useCart } from '../contexts/CartContext';
 import { getProducts, productImage, formatPrice } from '../services/shopService';
+import ProductReviews, { Stars } from '../components/shop/ProductReviews';
 
 function Shop() {
   const { addToCart } = useCart();
@@ -10,13 +11,22 @@ function Shop() {
   const [error, setError] = useState('');
   const [category, setCategory] = useState('All');
   const [addingId, setAddingId] = useState(null);
+  const [reviewing, setReviewing] = useState(null); // product whose reviews are open
 
-  useEffect(() => {
+  const loadProducts = () =>
     getProducts()
-      .then(setProducts)
+      .then((list) => {
+        setProducts(list);
+        setReviewing((open) => (open ? list.find((p) => p.id === open.id) || null : null));
+      })
       .catch((e) => setError(e.message))
       .finally(() => setIsLoading(false));
+
+  useEffect(() => {
+    loadProducts();
   }, []);
+
+  const featured = products.filter((p) => p.isFeaturedNow && p.stockQuantity > 0);
 
   const categories = ['All', ...new Set(products.map((p) => p.category))];
   const shown = category === 'All' ? products : products.filter((p) => p.category === category);
@@ -55,6 +65,24 @@ function Shop() {
 
       {isLoading && <p>Loading products…</p>}
 
+      {featured.length > 0 && category === 'All' && (
+        <section className="section-card" style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #f5f0ff 100%)' }}>
+          <p className="eyebrow">⭐ Featured</p>
+          <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '4px' }}>
+            {featured.map((product) => (
+              <div key={product.id} style={{ display: 'flex', gap: '12px', alignItems: 'center', minWidth: '240px', padding: '10px', background: 'white', borderRadius: '14px', boxShadow: '0 4px 12px rgba(18,38,63,0.06)' }}>
+                <img src={productImage(product.imageUrl)} alt={product.name} style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover' }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: 'block' }}>{product.name}</strong>
+                  <span style={{ color: '#ff5a79', fontWeight: 700 }}>{formatPrice(product.price)}</span>
+                </div>
+                <button className="btn btn-secondary" style={{ padding: '6px 10px' }} disabled={addingId === product.id} onClick={() => handleAdd(product)}>Add</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="shop-grid">
         {shown.map((product) => {
           const soldOut = product.stockQuantity === 0;
@@ -64,6 +92,12 @@ function Shop() {
               <div className="shop-card-body">
                 <span className="eyebrow">{product.category}</span>
                 <h3>{product.name}</h3>
+                <button type="button" onClick={() => setReviewing(product)}
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#64748b', textAlign: 'left' }}>
+                  {product.ratingCount > 0 ? (
+                    <><Stars value={product.ratingAverage} size="0.9rem" /> {product.ratingAverage} ({product.ratingCount}) · Reviews</>
+                  ) : 'No reviews yet · Write one'}
+                </button>
                 <p>{product.description}</p>
                 {!soldOut && product.stockQuantity <= 5 && (
                   <p style={{ color: '#b45309', fontWeight: 600, margin: '4px 0 0' }}>Only {product.stockQuantity} left</p>
@@ -84,6 +118,8 @@ function Shop() {
           );
         })}
       </section>
+
+      {reviewing && <ProductReviews product={reviewing} onClose={() => setReviewing(null)} onChanged={loadProducts} />}
     </>
   );
 }

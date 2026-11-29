@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { TrendingUp } from 'lucide-react';
 
 export default function TrendingTopics({ posts, onHashtagClick, activeFilter }) {

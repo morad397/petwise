@@ -13,17 +13,15 @@ import SuggestedFriends from '../components/community/SuggestedFriends';
 
 export default function Community() {
   const [currentUser] = useState(getCurrentUser);
-  // stories still use the old browser-only user list
-  const [users] = useState(() => JSON.parse(localStorage.getItem('petwise-users') || '[]'));
   const [userPets, setUserPets] = useState([]);
 
   const [posts, setPosts] = useState([]);
   const [error, setError] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
-  const [showSaved, setShowSaved] = useState(false);
+  const [feed, setFeed] = useState('all'); // all | following | saved
 
   const refreshPosts = () =>
-    getPosts({ saved: showSaved })
+    getPosts({ saved: feed === 'saved', following: feed === 'following' })
       .then((list) => {
         setPosts(list);
         setError('');
@@ -39,7 +37,7 @@ export default function Community() {
   useEffect(() => {
     refreshPosts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showSaved]);
+  }, [feed]);
 
   const replacePost = (updated) => setPosts((list) => list.map((p) => (p.id === updated.id ? updated : p)));
 
@@ -53,14 +51,15 @@ export default function Community() {
 
   return (
     <>
-      <div style={{ background: '#f8fafc', minHeight: '100vh', padding: '24px' }}>
+      <div className="community-page" style={{ background: '#f8fafc', minHeight: '100vh' }}>
         
         <div style={{ maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '24px' }}>
             <h1 style={{ fontSize: '1.8rem', color: '#0f2138', margin: 0 }}>PetWise Community</h1>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <button className={`btn ${showSaved ? 'btn-ghost' : 'btn-secondary'}`} onClick={() => setShowSaved(false)}>All posts</button>
-              <button className={`btn ${showSaved ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setShowSaved(true)}>Saved</button>
+              {[['all', 'All posts'], ['following', 'Following'], ['saved', 'Saved']].map(([key, label]) => (
+                <button key={key} className={`btn ${feed === key ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setFeed(key)}>{label}</button>
+              ))}
             </div>
           </div>
           {error && <p style={{ color: '#d93025', fontWeight: 'bold' }}>{error}</p>}
@@ -69,7 +68,7 @@ export default function Community() {
             
             {/* LEFT COLUMN */}
             <div className="community-main">
-              <CommunityStories currentUser={currentUser} users={users} />
+              <CommunityStories currentUser={currentUser} />
               
               <CreatePost 
                 currentUser={currentUser} 
@@ -94,8 +93,8 @@ export default function Community() {
                 activeFilter={activeFilter} 
                 onHashtagClick={setActiveFilter} 
               />
-              <SuggestedGroups currentUser={currentUser} />
-              <SuggestedFriends currentUser={currentUser} />
+              <SuggestedGroups />
+              <SuggestedFriends currentUser={currentUser} onFollowChange={() => feed === 'following' && refreshPosts()} />
             </div>
           </div>
         </div>

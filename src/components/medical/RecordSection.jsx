@@ -3,7 +3,7 @@ import { useState } from 'react';
 // A card with a list of records and an "Add" form (used for vaccinations, medications,
 // vet visits and weight entries).
 //
-// fields: [{ name, label, type: 'text' | 'date' | 'number' | 'textarea', required, step, placeholder }]
+// fields: [{ name, label, type: 'text' | 'date' | 'number' | 'textarea' | 'select', required, step, placeholder, options }]
 // onCreate(values): async, values are the raw form strings (empty ones become null)
 export default function RecordSection({
   title,
@@ -73,7 +73,11 @@ export default function RecordSection({
           {fields.map((field) => (
             <label key={field.name} className="form-group">
               <span>{field.label}{field.required ? ' *' : ''}</span>
-              {field.type === 'textarea' ? (
+              {field.type === 'select' ? (
+                <select name={field.name} value={values[field.name] ?? ''} onChange={handleChange} required={field.required}>
+                  {field.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              ) : field.type === 'textarea' ? (
                 <textarea
                   name={field.name}
                   value={values[field.name] ?? ''}
