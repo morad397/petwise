@@ -141,7 +141,7 @@ DEMO_GUIDES = [
 
 DEMO_GROUPS = [
     ("Dog Owners", "Tips, training and everyday life with dogs.",
-     "https://images.unsplash.com/photo-1543466835-00a735c71810?auto=format&fit=crop&w=200&q=80"),
+     "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=200&q=80"),
     ("Cat Lovers", "Everything about our cats: food, play and health.",
      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=200&q=80"),
     ("Kinneret Walks", "Meet other owners for walks around the Kinneret.",
@@ -158,6 +158,11 @@ def seed(db: Database) -> None:
             [new_document(db, "groups", name=n, description=d, image_url=i, member_ids=[]) for n, d, i in DEMO_GROUPS]
         )
         print(f"Added {len(DEMO_GROUPS)} community groups.")
+    # an old group photo link stopped working: point it at the new one
+    db.groups.update_many(
+        {"image_url": {"$regex": "photo-1543466835-00a735c71810"}},
+        {"$set": {"image_url": DEMO_GROUPS[0][2]}},
+    )
 
     if db.emergency_guides.count_documents({}) == 0:
         db.emergency_guides.insert_many(

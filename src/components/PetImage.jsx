@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const dogPlaceholder = 'https://images.unsplash.com/photo-1543466835-00a735c71810?auto=format&fit=crop&w=400&q=80';
+const dogPlaceholder = 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=400&q=80';
 const catPlaceholder = 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80';
 const genericPetPlaceholder = 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=400&q=80';
 
@@ -19,12 +19,13 @@ export default function PetImage({ pet, className = '', style = {} }) {
   const fallback = getSpeciesPlaceholder(pet?.species);
   const preferred = pet?.imageUrl || fallback;
   // remember which image failed to load; a new photo is tried again automatically
-  const [failedSrc, setFailedSrc] = useState(null);
-  const src = failedSrc === preferred ? fallback : preferred;
+  // if a photo link stops working we step down: pet photo -> species photo -> general pet photo
+  const [failed, setFailed] = useState([]);
+  const src = [preferred, fallback, genericPetPlaceholder].find((url) => !failed.includes(url)) || genericPetPlaceholder;
 
   const handleError = () => {
-    if (src !== fallback) {
-      setFailedSrc(preferred);
+    if (src !== genericPetPlaceholder) {
+      setFailed((list) => [...list, src]);
     }
   };
 
