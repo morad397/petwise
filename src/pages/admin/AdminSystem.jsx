@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Server, Database, Brain, Bell, CreditCard, Activity, Save, TriangleAlert } from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
 import { resetDevelopmentData } from '../../services/dataService';
-import { getActivityLog, getAdminStats } from '../../services/adminService';
+import { getActivityLog, getAdminStats, getSystemSettings, saveSystemSettings } from '../../services/adminService';
 import { getEmergencySettings, updateEmergencySettings } from '../../services/emergencyService';
 import GuidesEditor from '../../components/admin/GuidesEditor';
 
@@ -10,16 +10,16 @@ const formatLogDate = (iso) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export default function AdminSystem() {
-  const [settings, setSettings] = useState(() => ({
+  // saved on the server; every switch really changes how the app behaves
+  const [settings, setSettings] = useState({
     appName: 'PetWise',
-    supportEmail: 'support@petwise.com',
-    language: 'English',
+    supportEmail: '',
     maintenanceMode: false,
     registrationEnabled: true,
-    emailNotifications: true,
+    notificationsEnabled: true,
     appointmentReminders: true,
-    ...JSON.parse(localStorage.getItem('petwise-admin-settings') || '{}'),
-  }));
+  });
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
   
   const [emergencySettings, setEmergencySettings] = useState({
     emergencyPhone: '',
@@ -66,16 +66,31 @@ export default function AdminSystem() {
   };
 
   useEffect(() => {
+    getSystemSettings()
+      .then(setSettings)
+      .catch(() => {});
+
     // Emergency contact info is shared with every user through the API
     getEmergencySettings()
       .then(setEmergencySettings)
       .catch(() => {});
   }, []);
 
-  const handleSaveSettings = (e) => {
+  const handleSaveSettings = async (e) => {
     e.preventDefault();
-    localStorage.setItem('petwise-admin-settings', JSON.stringify(settings));
-    alert('Settings saved successfully!');
+    if (settings.maintenanceMode && !window.confirm('Maintenance mode signs out every user except administrators until you turn it off. Continue?')) {
+      return;
+    }
+    setIsSavingSettings(true);
+    try {
+      setSettings(await saveSystemSettings(settings));
+      getActivityLog().then(setActivityLog).catch(() => {});
+      alert('Settings saved.');
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsSavingSettings(false);
+    }
   };
   
   const handleSaveEmergencySettings = async (e) => {
@@ -162,24 +177,24 @@ export default function AdminSystem() {
               <div style={{ borderTop: '1px solid #eee', paddingTop: '16px', marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={settings.maintenanceMode} onChange={e => setSettings({...settings, maintenanceMode: e.target.checked})} />
-                  Maintenance Mode
+                  <span>Maintenance Mode <small style={{ color: '#64748b' }}>– only administrators can use the app</small></span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={settings.registrationEnabled} onChange={e => setSettings({...settings, registrationEnabled: e.target.checked})} />
-                  User Registration Enabled
+                  <span>User Registration Enabled <small style={{ color: '#64748b' }}>– new users can sign up</small></span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={settings.emailNotifications} onChange={e => setSettings({...settings, emailNotifications: e.target.checked})} />
-                  Email Notifications
+                  <input type="checkbox" checked={settings.notificationsEnabled} onChange={e => setSettings({...settings, notificationsEnabled: e.target.checked})} />
+                  <span>Notifications <small style={{ color: '#64748b' }}>– in-app notifications (the bell)</small></span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={settings.appointmentReminders} onChange={e => setSettings({...settings, appointmentReminders: e.target.checked})} />
-                  Appointment Reminders
+                  <span>Appointment Reminders <small style={{ color: '#64748b' }}>– a reminder is added when an appointment is confirmed</small></span>
                 </label>
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '16px' }}>
-                <Save size={18} /> Save Settings
+              <button type="submit" className="btn btn-primary" disabled={isSavingSettings} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '16px' }}>
+                <Save size={18} /> {isSavingSettings ? 'Saving…' : 'Save Settings'}
               </button>
             </form>
           </section>

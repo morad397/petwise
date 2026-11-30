@@ -21,6 +21,9 @@ export const habitsApi = recordApi('habits');
 
 // Dashboard summary: { healthScore, scoreParts: [{label, points, maxPoints, tip}], recentActivity, nextAppointmentDate }
 export const getPetSummary = (petId, date) => apiRequest(`/pets/${encodeURIComponent(petId)}/summary?date=${date}`);
+// care tips worked out on the server from the pet's records (simple rules, not AI)
+export const getPetRecommendations = (petId, date) =>
+  apiRequest(`/pets/${encodeURIComponent(petId)}/recommendations?date=${date}`);
 
 // "2026-03-01" -> "Mar 1, 2026"
 export const formatDate = (isoDate) => {

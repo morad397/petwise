@@ -22,6 +22,7 @@ from app.roles import Role
 from app.schemas.appointment import AppointmentIn, AppointmentOut, AppointmentUpdate, SlotsOut, StatusChangeIn
 from app.services.notify import clinic_staff_ids, notify
 from app.services.reminders import add_system_reminder, remove_system_reminder
+from app.services.system_settings import get_system_settings
 from app.services.slots import free_slots
 
 router = APIRouter(tags=["Appointments"])
@@ -80,6 +81,8 @@ def _load_for_staff(db: Database, appointment_id: int, user: dict) -> dict:
 
 
 def _confirm_reminder(db: Database, appointment: dict) -> None:
+    if not get_system_settings(db)["appointment_reminders"]:
+        return  # the administrator turned automatic appointment reminders off
     pet = db.pets.find_one({"_id": appointment["pet_id"]})
     add_system_reminder(
         db,

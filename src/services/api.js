@@ -62,6 +62,11 @@ export async function apiRequest(path, { method = 'GET', body, auth = true } = {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
     }
+    if (response.status === 503 && auth && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      window.location.assign(`${import.meta.env.BASE_URL}login`);
+    }
     throw new ApiError(readErrorMessage(data, response.status), response.status);
   }
   return data;

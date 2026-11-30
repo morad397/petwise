@@ -8,6 +8,7 @@ from pymongo.database import Database
 from app.core.security import decode_access_token
 from app.database import get_db
 from app.roles import Role
+from app.services.system_settings import MAINTENANCE_MESSAGE, get_system_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -33,6 +34,9 @@ def get_current_user(
     user = db.users.find_one({"_id": user_id})
     if user is None or user.get("status") != "ACTIVE":
         raise unauthorized
+    # maintenance mode: only administrators can keep using the app
+    if user["role"] != Role.ADMIN.value and get_system_settings(db)["maintenance_mode"]:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, MAINTENANCE_MESSAGE)
     return user
 
 

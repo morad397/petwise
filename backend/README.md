@@ -44,7 +44,7 @@ backend/
 | `stories` | — | user_id, media_url, media_type, caption, viewed_by [], expires_at (24 h) |
 | `groups` | — | name, description, image_url, member_ids [] |
 | `follows` | — | follower_id, following_id (unique pair) |
-| `settings` | — | `_id: "emergency"`: SOS contact name, phone, availability, disclaimer |
+| `settings` | — | `_id: "emergency"`: SOS contact name, phone, availability, disclaimer · `_id: "system"`: app name, support email, maintenance mode, sign-up on/off, notifications on/off, appointment reminders on/off |
 | `emergency_guides` | — | title, summary, warning, instructions [], source, active |
 | `feeding_schedules` | — | pet_id, meal_name, time, food, amount |
 | `feeding_logs` | — | schedule_id, date, fed_by_name ("fed today") |
@@ -135,6 +135,7 @@ about a minute while it wakes up, so open the site a minute before a demo.
 | PUT/DELETE | `/api/pets/{id}/weights/{recordId}` | owner, admin, staff who added it | Change / delete |
 | GET/POST | `/api/pets/{id}/habits` | owner, admin, clinic staff* | Activity log: walks, play, training, grooming |
 | PUT/DELETE | `/api/pets/{id}/habits/{recordId}` | owner, admin, staff who added it | Change / delete |
+| GET | `/api/pets/{id}/recommendations?date=YYYY-MM-DD` | owner, admin, clinic staff* | Care tips from the pet's records (simple rules, not AI): overdue vaccines, checkups, weight change, activity, feeding |
 | GET | `/api/pets/{id}/summary?date=YYYY-MM-DD` | owner, admin, clinic staff* | Dashboard: care score (0-100) with breakdown, recent activity, next appointment |
 | GET/POST | `/api/reminders` | logged in | My reminders / add one |
 | PUT/DELETE | `/api/reminders/{id}` | owner of the reminder | Change / delete |
@@ -197,6 +198,8 @@ about a minute while it wakes up, so open the site a minute before a demo.
 | GET | `/api/admin/reports` | admin | Reported posts with reasons |
 | DELETE | `/api/admin/reports/{postId}` | admin | Dismiss reports (keep the post) |
 | GET | `/api/admin/activity` | admin | Activity log of admin actions |
+| GET | `/api/system/settings` | anyone | App name, support email, maintenance mode, sign-up open (for the login / sign-up pages) |
+| GET/PUT | `/api/admin/settings` | admin | All application settings; maintenance mode blocks everyone except admins (503), sign-up off blocks registration, notifications and appointment reminders can be switched off |
 
 ### SOS and feeding
 

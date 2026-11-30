@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register, homePathForRole } from '../services/authService';
 import { getClinics } from '../services/dataService';
+import { getPublicSettings } from '../services/adminService';
 
 function Signup() {
   const navigate = useNavigate();
@@ -16,6 +17,12 @@ function Signup() {
     clinicId: '',
     department: ''
   });
+
+  const [system, setSystem] = useState(null); // is sign-up open?
+  useEffect(() => {
+    getPublicSettings().then(setSystem).catch(() => {});
+  }, []);
+  const signupClosed = system && (!system.registrationEnabled || system.maintenanceMode);
 
   useEffect(() => {
     getClinics()
@@ -111,6 +118,13 @@ function Signup() {
         <div className="auth-form-area">
           <p className="eyebrow">Create your account</p>
           <h2>Start your free Petwise journey</h2>
+          {signupClosed && (
+            <p style={{ background: '#fef3c7', color: '#92400e', padding: '10px 14px', borderRadius: '10px', fontWeight: 600 }}>
+              {system.maintenanceMode
+                ? 'PetWise is under maintenance. Please try again later.'
+                : `Sign-up is closed right now. Please contact the PetWise administrator${system.supportEmail ? ` (${system.supportEmail})` : ''}.`}
+            </p>
+          )}
           {errors.general && <p style={{color: '#ff5a79', fontWeight: 'bold'}}>{errors.general}</p>}
 
           <form className="form-card" onSubmit={handleSubmit}>
@@ -173,7 +187,7 @@ function Signup() {
               </div>
             )}
 
-            <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: '8px' }} disabled={isSubmitting}>
+            <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: '8px' }} disabled={isSubmitting || signupClosed}>
               {isSubmitting ? 'Creating account…' : 'Continue'}
             </button>
           </form>

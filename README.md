@@ -51,7 +51,8 @@ Locally the frontend calls `http://localhost:8000/api` (`.env.development`).
 | Dashboard care score and activity, habits | Connected to MongoDB |
 | Community stories, groups, following | Connected to MongoDB |
 | Phone layout (checked at 375 px and 764 px) | Done |
+| Admin application settings (maintenance mode, sign-up, notifications, reminders), pet recommendations | Connected to MongoDB |
 | AI assistant, Docker | Planned (after the professor's approval) |
 
-Backend: 88 automated tests (`cd backend; .venv\Scripts\python -m pytest -q`).
+Backend: 93 automated tests (`cd backend; .venv\Scripts\python -m pytest -q`).
 Documents for the professor are in [docs/](docs/).

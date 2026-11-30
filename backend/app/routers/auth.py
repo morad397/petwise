@@ -6,6 +6,7 @@ from app.core.deps import get_current_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database import get_db, new_document, now, to_out
 from app.roles import Role
+from app.services.system_settings import MAINTENANCE_MESSAGE, get_system_settings
 from app.schemas.user import ChangePasswordIn, LoginIn, RegisterIn, TokenOut, UpdateMeIn, UserOut
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -27,6 +28,11 @@ def check_clinic_exists(db: Database, clinic_id) -> None:
 
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
 def register(data: RegisterIn, db: Database = Depends(get_db)):
+    system = get_system_settings(db)
+    if system["maintenance_mode"]:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, MAINTENANCE_MESSAGE)
+    if not system["registration_enabled"]:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sign-up is closed right now. Please contact the PetWise administrator.")
     if db.users.find_one({"email": data.email}):
         raise HTTPException(status.HTTP_409_CONFLICT, EMAIL_TAKEN)
 
@@ -60,6 +66,8 @@ def login(data: LoginIn, db: Database = Depends(get_db)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password.")
     if user.get("status") != "ACTIVE":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is suspended.")
+    if user["role"] != Role.ADMIN.value and get_system_settings(db)["maintenance_mode"]:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, MAINTENANCE_MESSAGE)
     return _token_response(user)
 
 

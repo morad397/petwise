@@ -21,6 +21,10 @@ def notify(
 
     `exclude` skips the user who caused the event (no notification about your own action).
     """
+    from app.services.system_settings import get_system_settings  # here to avoid an import loop
+
+    if not get_system_settings(db)["notifications_enabled"]:
+        return  # the administrator turned notifications off
     if isinstance(user_ids, int):
         user_ids = [user_ids]
     docs = [

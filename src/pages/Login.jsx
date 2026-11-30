@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { login, homePathForRole } from '../services/authService';
+import { getPublicSettings } from '../services/adminService';
 
 function Login() {
   const navigate = useNavigate();
@@ -11,6 +12,11 @@ function Login() {
   }));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [system, setSystem] = useState(null); // maintenance mode, support email
+
+  useEffect(() => {
+    getPublicSettings().then(setSystem).catch(() => {});
+  }, []);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -69,6 +75,11 @@ function Login() {
         <div className="auth-form-area">
           <p className="eyebrow">Welcome back</p>
           <h2>Sign in to Petwise</h2>
+          {system?.maintenanceMode && (
+            <p style={{ background: '#fef3c7', color: '#92400e', padding: '10px 14px', borderRadius: '10px', fontWeight: 600 }}>
+              PetWise is under maintenance. Only administrators can sign in right now.
+            </p>
+          )}
           {errors.general && <p style={{color: '#ff5a79', fontWeight: 'bold'}}>{errors.general}</p>}
 
           <form className="form-card" onSubmit={handleSubmit}>
@@ -90,7 +101,8 @@ function Login() {
           </form>
 
           <p style={{ color: '#64748b', fontSize: '0.9rem', margin: '12px 0 0' }}>
-            Forgot your password? Ask your clinic or the PetWise administrator to reset it, then change it in Settings.
+            Forgot your password? Ask your clinic or the PetWise administrator
+            {system?.supportEmail ? ` (${system.supportEmail})` : ''} to reset it, then change it in Settings.
           </p>
 
           <p className="auth-link-row">
