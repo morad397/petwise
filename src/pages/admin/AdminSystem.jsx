@@ -6,6 +6,20 @@ import { getActivityLog, getAdminStats, getSystemSettings, saveSystemSettings } 
 import { getEmergencySettings, updateEmergencySettings } from '../../services/emergencyService';
 import GuidesEditor from '../../components/admin/GuidesEditor';
 
+// a message shown under a form after saving (green = saved, red = error), instead of a pop-up
+function SaveMessage({ message }) {
+  if (!message) return null;
+  const ok = message.type === 'success';
+  return (
+    <p role="status" style={{
+      margin: 0, padding: '10px 14px', borderRadius: '10px', fontWeight: 600,
+      color: ok ? '#166534' : '#b91c1c', background: ok ? '#dcfce7' : '#fee2e2',
+    }}>
+      {ok ? '✓ ' : '⚠ '}{message.text}
+    </p>
+  );
+}
+
 const formatLogDate = (iso) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -20,6 +34,9 @@ export default function AdminSystem() {
     appointmentReminders: true,
   });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState(null);
+  const [emergencyMessage, setEmergencyMessage] = useState(null);
+  const [isSavingEmergency, setIsSavingEmergency] = useState(false);
   
   const [emergencySettings, setEmergencySettings] = useState({
     emergencyPhone: '',
@@ -78,16 +95,21 @@ export default function AdminSystem() {
 
   const handleSaveSettings = async (e) => {
     e.preventDefault();
-    if (settings.maintenanceMode && !window.confirm('Maintenance mode signs out every user except administrators until you turn it off. Continue?')) {
-      return;
-    }
     setIsSavingSettings(true);
+    setSettingsMessage(null);
     try {
-      setSettings(await saveSystemSettings(settings));
+      const saved = await saveSystemSettings(settings);
+      setSettings(saved);
       getActivityLog().then(setActivityLog).catch(() => {});
-      alert('Settings saved.');
+      const notes = [
+        saved.maintenanceMode && 'maintenance mode is ON (only administrators can use the app)',
+        !saved.registrationEnabled && 'sign-up is closed',
+        !saved.notificationsEnabled && 'notifications are off',
+        !saved.appointmentReminders && 'appointment reminders are off',
+      ].filter(Boolean);
+      setSettingsMessage({ type: 'success', text: `Settings saved${notes.length ? ': ' + notes.join(', ') : '.'}` });
     } catch (err) {
-      alert(err.message);
+      setSettingsMessage({ type: 'error', text: err.message });
     } finally {
       setIsSavingSettings(false);
     }
@@ -95,13 +117,15 @@ export default function AdminSystem() {
   
   const handleSaveEmergencySettings = async (e) => {
     e.preventDefault();
-    if (window.confirm("Are you sure you want to update the global emergency contact information?")) {
-      try {
-        await updateEmergencySettings(emergencySettings);
-        alert('Emergency settings saved. All users now see them on the SOS page.');
-      } catch (err) {
-        alert(err.message);
-      }
+    setIsSavingEmergency(true);
+    setEmergencyMessage(null);
+    try {
+      await updateEmergencySettings(emergencySettings);
+      setEmergencyMessage({ type: 'success', text: 'Emergency settings saved. All users now see them on the SOS page.' });
+    } catch (err) {
+      setEmergencyMessage({ type: 'error', text: err.message });
+    } finally {
+      setIsSavingEmergency(false);
     }
   };
 
@@ -179,6 +203,11 @@ export default function AdminSystem() {
                   <input type="checkbox" checked={settings.maintenanceMode} onChange={e => setSettings({...settings, maintenanceMode: e.target.checked})} />
                   <span>Maintenance Mode <small style={{ color: '#64748b' }}>– only administrators can use the app</small></span>
                 </label>
+                {settings.maintenanceMode && (
+                  <p style={{ margin: '0 0 0 24px', color: '#b45309', fontSize: '0.85rem' }}>
+                    When you save, every user except administrators is signed out until you turn this off.
+                  </p>
+                )}
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={settings.registrationEnabled} onChange={e => setSettings({...settings, registrationEnabled: e.target.checked})} />
                   <span>User Registration Enabled <small style={{ color: '#64748b' }}>– new users can sign up</small></span>
@@ -196,6 +225,7 @@ export default function AdminSystem() {
               <button type="submit" className="btn btn-primary" disabled={isSavingSettings} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '16px' }}>
                 <Save size={18} /> {isSavingSettings ? 'Saving…' : 'Save Settings'}
               </button>
+              <SaveMessage message={settingsMessage} />
             </form>
           </section>
           
@@ -222,9 +252,11 @@ export default function AdminSystem() {
                 <textarea className="input-field" style={{ minHeight: '80px', resize: 'vertical' }} value={emergencySettings.emergencyDisclaimer} onChange={e => setEmergencySettings({...emergencySettings, emergencyDisclaimer: e.target.value})} />
               </div>
 
-              <button type="submit" className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '16px', background: '#ef4444', color: 'white', fontWeight: 600 }}>
-                <Save size={18} /> Save Emergency Config
+              <p style={{ margin: 0, color: '#64748b', fontSize: '0.85rem' }}>These details are shown to every user on the SOS page.</p>
+              <button type="submit" className="btn" disabled={isSavingEmergency} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '8px', background: '#ef4444', color: 'white', fontWeight: 600 }}>
+                <Save size={18} /> {isSavingEmergency ? 'Saving…' : 'Save Emergency Config'}
               </button>
+              <SaveMessage message={emergencyMessage} />
             </form>
           </section>
 
